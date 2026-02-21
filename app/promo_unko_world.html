@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>UNKO WORLD PROMO</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background-color: #00FF00; /* CHROMA KEY GREEN */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial Black, Impact, sans-serif;
+    }
+
+    .container {
+        position: relative;
+        width: 100%;
+        height: 240px;
+    }
+
+    .marquee {
+        position: absolute;
+        white-space: nowrap;
+        font-size: 88px;
+        font-weight: 900;
+        color: red;
+        text-transform: uppercase;
+        letter-spacing: 6px;
+    }
+
+    /* Arriba: derecha a izquierda */
+    .top {
+        top: 0;
+        animation: moveLeft 6s linear infinite;
+    }
+
+    /* Abajo: izquierda a derecha */
+    .bottom {
+        bottom: 0;
+        animation: moveRight 6s linear infinite;
+    }
+
+    @keyframes moveLeft {
+        0%   { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+    }
+
+    @keyframes moveRight {
+        0%   { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="marquee top">
+        ENTRA AHORA A UNKO.WORLD — ENTRA AHORA A UNKO.WORLD — ENTRA AHORA A UNKO.WORLD —
+    </div>
+
+    <div class="marquee bottom">
+        ENTRA AHORA A UNKO.WORLD — ENTRA AHORA A UNKO.WORLD — ENTRA AHORA A UNKO.WORLD —
+    </div>
+</div>
+
+</body>
+</html>
