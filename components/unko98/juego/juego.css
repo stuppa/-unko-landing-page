@@ -1,0 +1,93 @@
+/* El cuarto de UNKO — va encima de unko98.css */
+.u98 .juego {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #000;
+  color: #d8d4f4;
+  font-family: var(--lcd);
+  word-spacing: normal;
+  touch-action: none;
+}
+.u98 .juego:focus { outline: none; }
+.u98 .juego.jugando { cursor: none; }
+.u98 .juego canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.u98 .juego :is(p, h2, h3, b, span, small) { font-family: inherit; font-weight: normal; }
+
+.u98 .j-menu { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 7cqmin 7cqmin 13cqmin; }
+/* menú de juego de CD-ROM: Times, sin cajas; la opción elegida lleva la flecha */
+.u98 .j-menu .j-opciones { align-self: flex-start; font-family: "Times New Roman", Times, serif; font-size: clamp(18px, 5.4cqmin, 28px); }
+.u98 .juego .j-menu .j-opciones button:not(#j) { display: block; min-height: 32px; padding: 1px 0 1px 1.3em; color: #9a968c; font-style: italic; }
+.u98 .juego .j-menu .j-opciones button:is(:hover, :focus):not(:disabled):not(#j) { color: #f2ede2; }
+.u98 .juego .j-menu .j-opciones button:is(:hover, :focus):not(:disabled):not(#j)::before { content: "►"; position: absolute; margin-left: -1.3em; font-size: 0.7em; line-height: 2; font-style: normal; }
+.u98 .juego .j-menu .j-opciones:hover button:focus:not(:hover):not(#j)::before { content: none; }
+.u98 .juego .j-menu .j-opciones button:disabled:not(#j) { color: #4a4842; font-style: normal; }
+
+/* botones: se quitan los biseles de 98.css */
+.u98 .juego button:not(#j) {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: none;
+}
+.u98 .juego button.j-salir:not(#j) { position: absolute; top: 2px; right: 4px; width: 32px; height: 32px; font-size: 26px; line-height: 1; text-align: center; opacity: 0.6; }
+.u98 .juego button.j-salir:is(:hover, :focus-visible):not(#j) { opacity: 1; color: #ff5a60; }
+
+/* solo aparecen con el foco del teclado */
+.u98 .j-tocables { position: absolute; left: 12px; top: 34px; pointer-events: none; }
+.u98 .juego .j-tocables button:not(#j) { position: absolute; width: max-content; opacity: 0; font-size: 20px; }
+.u98 .juego .j-tocables button:focus-visible:not(#j) { opacity: 1; text-shadow: 1px 1px #000; }
+
+.u98 .j-mano {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 28px;
+  height: 34px;
+  visibility: hidden;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 17' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h2v1h1v5h2v1h2v1h2v1h1v5h-1v2h-1v1H5v-1H4v-2H3v-1H2v-2H1v-1H0V8h1V7h2v1h0V1h1z' fill='%23000'/%3E%3Cpath d='M4 1h2v6h2v1h2v1h2v1h1v4h-1v2H5v-2H4v-2H3v-2H2V9H1V8h2v1h1z' fill='%23fff'/%3E%3C/svg%3E") 0 0 / contain no-repeat;
+}
+.u98 .juego:not(.jugando) .j-mano { display: none; }
+
+/* la interfaz también pasa por la cinta: líneas, grano, color corrido y un poco de desenfoque */
+.u98 .juego :is(.j-menu, .j-carga) {
+  filter: blur(0.5px) contrast(1.06);
+  text-shadow: 1.5px 0 rgb(255 40 60 / 0.45), -1.5px 0 rgb(40 210 255 / 0.4);
+}
+.u98 .j-cinta {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.16) 2px 3px);
+}
+
+.u98 .j-osd { position: absolute; left: 12px; bottom: 10px; color: #fff; font-size: 20px; }
+
+/* pantalla de carga: el diálogo de copia de Windows 98 sobre negro */
+.u98 .j-carga { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 12px; background: #000; }
+.u98 .j-carga .window { width: min(330px, 100%); color: #000; text-shadow: none; }
+.u98 .j-carga .window-body { margin: 10px 12px 12px; }
+.u98 .j-carga p { font-family: var(--pixel); }
+.u98 .j-carga-fila { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.u98 .j-carga-fila img { flex: none; image-rendering: pixelated; }
+.u98 .j-barra { height: 20px; padding: 2px; background: #c0c0c0; box-shadow: var(--hundida); overflow: hidden; }
+.u98 .j-barra span { display: block; height: 100%; background: repeating-linear-gradient(90deg, #000080 0 8px, transparent 8px 10px); }
+.u98 .j-barra .sin-fin { width: 40%; animation: sin-fin 1.6s steps(16) infinite; }
+@keyframes sin-fin { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.u98 .j-restante { margin-top: 8px; }
+
+/* encima de lo pintado: se usan, no se ven */
+.u98 .juego button.j-zona:not(#j) { position: absolute; z-index: 2; opacity: 0; }

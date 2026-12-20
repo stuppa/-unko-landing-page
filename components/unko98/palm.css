@@ -1,0 +1,91 @@
+/* UNKO 98 en celular: interfaz de Palm OS (m505), sin la carcasa */
+.u98 .palm {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  font: 14px/1.3 var(--pixel);
+}
+
+/* barra de arriba: pestaña con la hora, la pila y la categoría */
+.u98 .palm-barra {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px 0 0;
+  padding-top: env(safe-area-inset-top);
+  background: #f4f4ef;
+  border-bottom: 2px solid #10106a;
+}
+.u98 .palm-hora { align-self: stretch; display: flex; align-items: center; padding: 0 12px; background: #10106a; color: #fff; font-weight: bold; border-radius: 0 8px 0 0; }
+.u98 .palm-pila { width: 52px; height: 13px; padding: 2px; border: 1px solid #10106a; border-radius: 3px; position: relative; }
+.u98 .palm-pila::after { content: ""; position: absolute; right: -4px; top: 3px; width: 3px; height: 5px; background: #10106a; }
+.u98 .palm-pila i { display: block; width: 72%; height: 100%; background: linear-gradient(#4a4ad0, #10106a); }
+.u98 .palm-categoria { margin-left: auto; font-weight: bold; }
+
+/* pantalla: los ojos cian se ven a través del lanzador */
+.u98 .palm-pantalla { position: relative; flex: 1; min-height: 0; display: flex; }
+.u98 .palm-lanzador {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 6px 4px;
+  padding: 14px 8px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.u98 button.palm-icono { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 92px; padding: 6px 2px; text-align: center; color: #000; }
+.u98 .palm-icono img { image-rendering: pixelated; }
+.u98 .palm-icono span { padding: 0 3px; line-height: 15px; overflow-wrap: anywhere; background: rgb(244 244 239 / 0.82); }
+.u98 .palm-icono:is(:active, :focus-visible) span { background: #10106a; color: #fff; }
+.u98 .palm-icono:focus { outline: none; }
+.u98 .palm-icono em { position: absolute; top: 2px; right: 10%; padding: 0 4px; background: #ffd83b; color: #000; font-style: normal; font-size: 11px; line-height: 14px; }
+
+/* una app a pantalla completa: pestaña de título y botón Listo */
+.u98 .palm-forma { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #f4f4ef; }
+.u98 .palm-forma:focus { outline: none; }
+.u98 .palm-tab { flex: none; align-self: flex-start; margin: 0; padding: 3px 14px 2px 10px; background: #10106a; color: #fff; font: bold 14px/1.3 var(--pixel); border-radius: 0 0 8px 0; max-width: 90%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.u98 .palm-forma > .contenido { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; overflow: auto; }
+.u98 .palm-pie { flex: none; padding: 6px 8px 8px; border-top: 1px solid #10106a; }
+.u98 button.palm-boton { min-width: 72px; min-height: 30px; padding: 0 14px; background: #f4f4ef; border: 1px solid #000; border-radius: 9px; box-shadow: none; font-weight: bold; }
+.u98 button.palm-boton:active { background: #10106a; color: #fff; }
+
+/* alertas de Palm */
+.u98 .palm-velo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 8px; background: rgb(0 0 0 / 0.25); }
+.u98 .palm-alerta { width: 100%; background: #f4f4ef; border: 2px solid #10106a; border-radius: 4px 4px 0 0; }
+.u98 .palm-alerta .palm-tab { align-self: auto; width: 100%; max-width: none; border-radius: 0; text-align: center; }
+.u98 .palm-alerta > .contenido { padding: 12px 10px 10px; }
+
+.u98 .palm-menu { position: absolute; z-index: 4; left: 6px; bottom: 6px; display: grid; min-width: 210px; padding: 3px; background: #f4f4ef; border: 2px solid #10106a; }
+.u98 .palm-menu button { padding: 9px 10px; text-align: left; }
+.u98 .palm-menu button:is(:active, :focus-visible) { background: #10106a; color: #fff; outline: none; }
+
+/* área de Graffiti: el reproductor en medio y los botones impresos a los lados */
+.u98 .palm-graffiti {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: #2f3330;
+  border-top: 2px solid #10106a;
+}
+.u98 .palm-lado { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.u98 .palm-lado button { width: 40px; flex: 1; display: grid; place-items: center; border: 1px solid #8c9488; border-radius: 6px; }
+.u98 .palm-lado button:active { background: #4a524a; }
+.u98 .palm-lado img { image-rendering: pixelated; filter: grayscale(1) brightness(1.8); }
+.u98 .palm-repro { flex: 1; min-width: 0; padding: 4px; border: 1px solid #8c9488; border-radius: 6px; }
+.u98 .palm-repro .reproductor { gap: 4px; }
+.u98 .palm-repro .pantalla { flex: none; min-height: 0; padding: 3px 8px 5px; font-size: 16px; }
+.u98 .palm-repro .pantalla-fila { flex-direction: row; gap: 8px; }
+.u98 .palm-repro .pista { min-width: 0; }
+.u98 .palm-repro .tiempo { font-size: 28px; }
+.u98 .palm-repro .khz { display: none; }
+.u98 .palm-repro .ecualizador { height: 28px; }
+.u98 .palm-repro .posicion { padding: 0; color: #cfd6cc; }
+.u98 .palm-repro .transporte { flex-wrap: nowrap; gap: 3px; }
+.u98 .palm-repro .transporte button { flex: 1; min-width: 0; min-height: 34px; padding: 0; }
+.u98 .palm-repro .volumen { display: none; } /* en el teléfono manda el volumen del teléfono */
