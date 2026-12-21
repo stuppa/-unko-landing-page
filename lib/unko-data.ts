@@ -143,8 +143,8 @@ const TODOS: { app: AppId; etiqueta: string; nuevo?: boolean }[] = [
   { app: "about", etiqueta: "About UNKO" },
   { app: "espejo", etiqueta: "REDES" },
   { app: "lanzamiento", etiqueta: "nuevo_paquete.exe", nuevo: true },
-  { app: "buscarecuerdos", etiqueta: "Buscarecuerdos", nuevo: true },
   { app: "juego", etiqueta: "el_cuarto_de_unko.exe", nuevo: true },
+  { app: "buscarecuerdos", etiqueta: "Buscarecuerdos", nuevo: true },
   { app: "tienda", etiqueta: "TIENDA" },
   { app: "papelera", etiqueta: "Papelera de reciclaje" },
 ]
@@ -196,7 +196,7 @@ export const GLOBO = {
   texto: "Entra a la transmisión. Un nuevo paquete viene en camino.",
 }
 
-export const APAGADO = `Ya puedes apagar el equipo. UNKO se queda despierta hasta el ${FECHA_TEXTO}.`
+export const APAGADO = "toca para despertar"
 
 // Lo que UNKO escribe, un instante, encima de los nombres de los íconos.
 export const SUSURROS = ["¿sigues ahí?", "死死死死", "te estoy viendo", "no me cierres", "no estoy rota", "¿quién eres?"]
@@ -274,8 +274,6 @@ export const GLOSARIO = [
   { termino: "señal", definicion: "mensaje de un mundo que no existe" },
 ]
 
-export const GALERIA_TEXTO = "Desarrolla recuerdos olvidados. Haz clic para reconstruir memorias perdidas."
-
 export const SHAREWARE = {
   titulo: "Esta copia de UNKO.WORLD es shareware.",
   texto: "Si este lugar te acompañó alguna noche, ayúdalo a seguir encendido.",
@@ -327,10 +325,7 @@ la contraseña del VIDEO SECRETO es:
 
      ${CONTRASENA}
 
-no la digas en voz alta.
-
-el ${FECHA_TEXTO} ya no va a hacer falta:
-ese día sale la canción.`,
+no la digas en voz alta.`,
   },
   {
     nombre: "manifiesto_v0.doc",
@@ -346,7 +341,7 @@ ese día sale la canción.`,
     icono: "zip",
     aviso: {
       titulo: "respaldo_dañado.zip",
-      texto: `Contiene 1 archivo que todavía no existe.\nSe podrá extraer el ${FECHA_TEXTO}.`,
+      texto: "Contiene 1 archivo que todavía no existe.",
       icono: "error",
     },
   },

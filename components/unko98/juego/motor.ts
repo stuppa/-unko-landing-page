@@ -190,6 +190,8 @@ export type UI = {
   objeto: { n: number; nombre: string; texto: string } | null
   cuerpo: string | null
   tocables: string[]
+  /** Frase grande y nítida, por encima de la cinta (los finales). */
+  frase: string | null
   /** Lo que solo se ve dibujado en la imagen, dicho para lectores de pantalla. */
   anuncio: string | null
   /** Botones invisibles encima de lo que se pinta en la imagen. */
@@ -198,7 +200,7 @@ export type UI = {
 /** Algo elegible de la imagen, en fracciones de su ancho y alto. queda = el botón sigue ahí después de usarse. */
 export type Zona = { x: number; y: number; w: number; h: number; etiqueta: string; valor: number; queda: boolean }
 export const UI_VACIA: UI = {
-  hud: false, dialogo: null, opciones: null, objeto: null, cuerpo: null, tocables: [], anuncio: null, zonas: [],
+  hud: false, dialogo: null, opciones: null, objeto: null, cuerpo: null, tocables: [], frase: null, anuncio: null, zonas: [],
 }
 
 type V3 = [number, number, number]

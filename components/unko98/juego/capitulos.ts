@@ -28,7 +28,6 @@ function guardar(cambio: Partial<Memoria>) {
 
 // Tipografía de juego de CD-ROM de los 90: Times sobre negro, números romanos, fundidos a escalones.
 const SERIF = '"Times New Roman", Times, "Liberation Serif", serif'
-const MAQUINA = '"Courier New", Courier, "Liberation Mono", monospace'
 const ROMANOS = ["I", "II", "III"]
 const px = (h: number, k: number) => `${Math.round(h * k)}px`
 /** Fundido por escalones, como cuando se cambiaba la paleta: nada de transiciones suaves. */
@@ -78,20 +77,15 @@ async function despedida(g: Motor, frase: string) {
   negro(g)
   await g.esperar(0.7)
   g.pintar({ anuncio: frase.replace(/\n/g, " ") })
-  // como en los reels: máquina de escribir, blanco con resplandor
   g.letrero((c, w, h) => {
     c.fillStyle = "#000"
     c.fillRect(0, 0, w, h)
-    c.textAlign = "center"
-    c.font = `bold ${px(h, 0.068)} ${MAQUINA}`
-    c.fillStyle = "#f2f0ea"
-    c.shadowColor = "#fff"
-    c.shadowBlur = h * 0.008
-    const lineas = frase.split("\n")
-    lineas.forEach((l, i) => c.fillText(l, w / 2, h * 0.5 + (i - (lineas.length - 1) / 2) * h * 0.095))
   })
   await fundir(g, 0, 1, 0.4)
-  await g.esperar(3.8)
+  // la frase va encima de la cinta: si pasa por el VHS se emborrona y no se lee
+  g.pintar({ frase })
+  await g.esperar(4.6)
+  g.pintar({ frase: null })
   g.letrero(null)
   g.fx.luz = g.fx.nieve = 1
   g.audio.ruido(2.4, 0.12, 2800)

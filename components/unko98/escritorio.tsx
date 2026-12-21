@@ -25,7 +25,9 @@ type Abierta = {
 }
 
 const BARRA = 30
-const esMovil = () => matchMedia("(max-width: 700px)").matches
+// celular parado o acostado: en horizontal mide más de 700 de ancho pero no le caben las ventanas
+const MOVIL = "(max-width: 700px), (pointer: coarse) and (max-height: 500px)"
+const esMovil = () => matchMedia(MOVIL).matches
 
 // React no escribe el atributo muted en el HTML y sin él iOS no arranca el video
 function arrancarFondo(v: HTMLVideoElement | null) {
@@ -65,28 +67,15 @@ function inicio(movil: boolean): Abierta[] {
 
 function Reloj() {
   const [ahora, setAhora] = useState<number | null>(null)
-  const [faltan, setFaltan] = useState(false)
   useEffect(() => {
     setAhora(Date.now())
     const id = setInterval(() => setAhora(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
-  const dias = ahora === null ? 0 : Math.max(0, Math.ceil((Date.parse(LANZAMIENTO.fecha) - ahora) / 86400000))
-  const texto =
-    ahora === null
-      ? "--:--"
-      : faltan
-        ? dias ? `faltan ${dias} días` : "ya salió"
-        : new Date(ahora).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })
   return (
-    <button
-      className="plano reloj"
-      onDoubleClick={() => setFaltan(!faltan)}
-      onKeyDown={(e) => e.key === "Enter" && setFaltan(!faltan)}
-      title="Doble clic"
-    >
-      {texto}
-    </button>
+    <span className="reloj">
+      {ahora === null ? "--:--" : new Date(ahora).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })}
+    </span>
   )
 }
 
@@ -130,7 +119,7 @@ export function Escritorio() {
   // en pantallas angostas UNKO 98 se vuelve una Palm (palm.tsx)
   const [movil, setMovil] = useState(false)
   useEffect(() => {
-    const mq = matchMedia("(max-width: 700px)")
+    const mq = matchMedia(MOVIL)
     const ver = () => setMovil(mq.matches)
     ver()
     mq.addEventListener("change", ver)
@@ -374,7 +363,8 @@ export function Escritorio() {
 
         {apagado && (
           <button className="plano apagado" autoFocus onClick={() => setApagado(false)}>
-            <img src="/icons/98/disco.png" alt="" width={144} height={144} />
+            {/* los ojos de unko, sacados de su cara del juego (caras.png) */}
+            <img src="/apagado-ojos.png" alt="" width={80} height={20} />
             {APAGADO}
           </button>
         )}

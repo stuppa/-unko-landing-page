@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic"
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import {
-  ABOUT, AVISOS, BIENVENIDA, CONTRASENA, CREADORES, DONAR, FECHA_TEXTO, GALERIA_TEXTO, GLOSARIO, ILUSTRACION,
+  ABOUT, AVISOS, BIENVENIDA, CONTRASENA, CREADORES, DONAR, FECHA_TEXTO, GLOSARIO, ILUSTRACION,
   LANZAMIENTO, LUNA, PORTAL, MANIFIESTO, MERCH, PAPELERA, PLATAFORMAS, RECUERDOS, REDES, SERVIDORES, SHAREWARE,
   TIENDA, VIDEO_SECRETO, YOUTUBE_VISUAL_ID, type AppId, type Aviso,
 } from "@/lib/unko-data"
@@ -190,42 +190,21 @@ function Glosario() {
   )
 }
 
-// Una ilustración grande a la vez: borrosa hasta que la tocas
+// Una ilustración grande a la vez: tocarla pasa a la siguiente
 function Galeria() {
-  const { abrir } = useSistema()
   const [i, setI] = useState(0)
-  const [vistos, setVistos] = useState<number[]>([])
   const r = RECUERDOS[i]
-  const visto = vistos.includes(i)
   const ir = (paso: number) => setI((i + paso + RECUERDOS.length) % RECUERDOS.length)
-  function revelar() {
-    if (visto) return ir(1)
-    const ahora = [...vistos, i]
-    setVistos(ahora)
-    // un respiro para ver la última imagen antes de que la ventana le caiga encima
-    if (ahora.length === RECUERDOS.length) setTimeout(() => abrir("lanzamiento"), 1500)
-  }
   return (
     <div className="galeria">
-      <p className="nota">{GALERIA_TEXTO}</p>
-      <button
-        className={`plano hundido lienzo ${visto ? "visto" : ""}`}
-        aria-label={visto ? `fragment_${i + 1}.png, siguiente` : `Reconstruir recuerdo ${i + 1}`}
-        onClick={revelar}
-      >
+      <button className="plano hundido lienzo" aria-label={`fragment_${i + 1}.png, siguiente`} onClick={() => ir(1)}>
         <img src={r.src} alt="" style={{ transform: r.zoom ? `scale(${r.zoom})` : undefined, transformOrigin: r.foco }} />
-        {!visto && <b>??? — clic para reconstruir</b>}
       </button>
       <nav>
         <button onClick={() => ir(-1)}>◄ Anterior</button>
-        <span>{visto ? `fragment_${i + 1}.png` : "???"} · {i + 1} / {RECUERDOS.length}</span>
+        <span aria-live="polite">fragment_{i + 1}.png · {i + 1} / {RECUERDOS.length}</span>
         <button onClick={() => ir(1)}>Siguiente ►</button>
       </nav>
-      <div className="status-bar">
-        <p className="status-bar-field" aria-live="polite">
-          {vistos.length} de {RECUERDOS.length} recuerdos reconstruidos
-        </p>
-      </div>
     </div>
   )
 }

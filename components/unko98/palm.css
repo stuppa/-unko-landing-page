@@ -114,3 +114,22 @@
 .u98 .palm-clics { display: flex; gap: 5px; }
 .u98 .palm-clics button { flex: 1; height: 30px; display: grid; place-items: center; text-align: center; color: #cfd6cc; font: bold 14px/1 var(--pixel); border: 1px solid #8c9488; border-radius: 2px 2px 6px 6px; background: #1d201e; }
 .u98 .palm-clics button:active { background: #10106a; color: #fff; }
+
+/* acostado: la pantalla a la izquierda y el área de Graffiti de columna a la derecha */
+@media (orientation: landscape) {
+  .u98 .palm { display: grid; grid-template: auto 1fr / 1fr 250px; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .u98 .palm-barra { grid-column: 1 / -1; height: 30px; }
+  .u98 .palm-pantalla { min-width: 0; }
+  .u98 .palm-lanzador { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); padding-top: 8px; }
+  .u98 button.palm-icono { min-height: 84px; }
+  .u98 .palm-graffiti { flex-direction: column; min-height: 0; overflow-y: auto; border-top: 0; border-left: 2px solid #10106a; }
+  .u98 .palm-lado { flex-direction: row; }
+  .u98 .palm-graffiti > .palm-lado:last-child { margin-top: auto; } /* lupa y bocina hasta abajo */
+  .u98 .palm-lado button { width: auto; height: 36px; }
+  .u98 .palm-repro { flex: none; }
+  .u98 .palm-trackpad { height: auto; flex: 1; min-height: 110px; }
+  .u98 .palm-control { flex: 1; }
+  .u98 .palm-velo { align-items: center; justify-content: center; }
+  .u98 .palm-alerta { width: min(100%, 460px); border-radius: 4px; }
+  .u98 .palm-bienvenida img { max-height: 36dvh; }
+}

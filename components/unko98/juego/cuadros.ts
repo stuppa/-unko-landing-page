@@ -76,6 +76,16 @@ export function dibujarUI(c: CanvasRenderingContext2D, w: number, h: number, ui:
   const zona = (x: number, y: number, zw: number, zh: number, etiqueta: string, valor: number, queda = false) =>
     zonas.push({ x: x / w, y: y / h, w: zw / w, h: zh / h, etiqueta, valor, queda })
 
+  if (ui.frase) { // los finales: máquina de escribir, blanca, del tamaño que quepa
+    const lineas = ui.frase.split("\n")
+    let t = Math.round(Math.min(w, h) * 0.085)
+    const medir = () => (c.font = `bold ${t}px "Courier New", Courier, "Liberation Mono", monospace`, Math.max(...lineas.map((l) => c.measureText(l).width)))
+    while (t > 9 && medir() > w * 0.9) t--
+    const salto = Math.round(t * 1.4)
+    lineas.forEach((l, i) => texto(c, l, w / 2, Math.round(h / 2 + (i - (lineas.length - 1) / 2) * salto + t * 0.35), "#f6f4ee", "center"))
+    c.font = LETRA
+  }
+
   if (ui.hud) { // como el letrero de la cámara
     texto(c, "sinforma:/", 8, 15)
     texto(c, "03:33", w - 22, 15, "#ffa040", "right")
