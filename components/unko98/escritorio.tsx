@@ -42,7 +42,7 @@ function inicio(movil: boolean): Abierta[] {
   const H = innerHeight - BARRA
   const iconos = document.querySelector(".iconos")
   const base = iconos ? iconos.lastElementChild!.getBoundingClientRect().right + 14 : 210
-  const yRepro = Math.max(60, Math.min(530, H - 244))
+  const yRepro = Math.max(60, Math.min(530, H - 424)) // deja sitio abajo para desplegar las canciones
   const alto = Math.min(578, yRepro + 48) // unko.png solo tapa la barra del reproductor, como en la referencia
   const ancho = Math.round(((alto - 60) * 736) / 983) + 12
   const x0 = Math.max(0, Math.min(base, W - ancho - 20))

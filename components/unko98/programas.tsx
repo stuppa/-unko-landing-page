@@ -186,52 +186,43 @@ function Glosario() {
   )
 }
 
+// Una ilustración grande a la vez: borrosa hasta que la tocas
 function Galeria() {
   const { abrir } = useSistema()
+  const [i, setI] = useState(0)
   const [vistos, setVistos] = useState<number[]>([])
-  function tocar(i: number) {
-    const r = RECUERDOS[i]
-    if (vistos.includes(i)) {
-      abrir("visor", { ...r, clave: `visor-${i}`, titulo: `fragment_${i + 1}.png` })
-      return
-    }
+  const r = RECUERDOS[i]
+  const visto = vistos.includes(i)
+  const ir = (paso: number) => setI((i + paso + RECUERDOS.length) % RECUERDOS.length)
+  function revelar() {
+    if (visto) return ir(1)
     const ahora = [...vistos, i]
     setVistos(ahora)
     // un respiro para ver la última imagen antes de que la ventana le caiga encima
     if (ahora.length === RECUERDOS.length) setTimeout(() => abrir("lanzamiento"), 1500)
   }
   return (
-    <>
+    <div className="galeria">
       <p className="nota">{GALERIA_TEXTO}</p>
-      <div className="hundido miniaturas">
-        {RECUERDOS.map((r, i) => {
-          const visto = vistos.includes(i)
-          return (
-            <button
-              key={i}
-              className={`plano ${visto ? "visto" : ""}`}
-              aria-label={visto ? `Ver fragment_${i + 1}.png` : `Reconstruir recuerdo ${i + 1}`}
-              onClick={() => tocar(i)}
-            >
-              <span>
-                <img
-                  src={r.src}
-                  alt=""
-                  loading="lazy"
-                  style={{ transform: r.zoom ? `scale(${r.zoom})` : undefined, transformOrigin: r.foco }}
-                />
-              </span>
-              {visto ? `fragment_${i + 1}` : "???"}
-            </button>
-          )
-        })}
-      </div>
+      <button
+        className={`plano hundido lienzo ${visto ? "visto" : ""}`}
+        aria-label={visto ? `fragment_${i + 1}.png, siguiente` : `Reconstruir recuerdo ${i + 1}`}
+        onClick={revelar}
+      >
+        <img src={r.src} alt="" style={{ transform: r.zoom ? `scale(${r.zoom})` : undefined, transformOrigin: r.foco }} />
+        {!visto && <b>??? — clic para reconstruir</b>}
+      </button>
+      <nav>
+        <button onClick={() => ir(-1)}>◄ Anterior</button>
+        <span>{visto ? `fragment_${i + 1}.png` : "???"} · {i + 1} / {RECUERDOS.length}</span>
+        <button onClick={() => ir(1)}>Siguiente ►</button>
+      </nav>
       <div className="status-bar">
         <p className="status-bar-field" aria-live="polite">
           {vistos.length} de {RECUERDOS.length} recuerdos reconstruidos
         </p>
       </div>
-    </>
+    </div>
   )
 }
 

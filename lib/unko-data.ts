@@ -66,6 +66,11 @@ export const LUNA = "/luna.mp4" // original: /luna_perturbadora.gif
 export const PISTAS = [
   { nombre: "unko — sinforma.mp3", src: "/music/sinforma.mp3", duracion: 263, volumen: 0.53 }, // I = -10.5
   { nombre: "mantraeterno (archivo recuperado).mp3", src: "/music/mantraeterno-archivo-recuperado.mp3", duracion: 40, volumen: 1 }, // I = -16.7
+  // sin src salen en la lista como "próximamente"; al subirlas, pon src, nombre, duracion y volumen
+  { nombre: "demo_03.mp3", src: "", duracion: 0, volumen: 1 }, // ← PENDIENTE
+  { nombre: "audio_04.mp3", src: "", duracion: 0, volumen: 1 }, // ← PENDIENTE
+  { nombre: "demo_05.mp3", src: "", duracion: 0, volumen: 1 }, // ← PENDIENTE
+  { nombre: "audio_06.mp3", src: "", duracion: 0, volumen: 1 }, // ← PENDIENTE
 ]
 
 // Al revelarlas todas se abre nuevo_paquete.exe. zoom/foco recortan un detalle
@@ -99,10 +104,10 @@ export const VENTANAS: Record<AppId, { titulo: string; icono: string; w: number;
   luna: { titulo: "luna.gif", icono: "luna", w: 270, h: 296 },
   manifiesto: { titulo: "MANIFIESTO.txt - Bloc de notas", icono: "manifesto", w: 520, h: 580 },
   glosario: { titulo: "Internet Hyper-Glossary", icono: "glossary", w: 480, h: 320 },
-  galeria: { titulo: "ART Gallery", icono: "art", w: 520, h: 400 },
+  galeria: { titulo: "ART Gallery", icono: "art", w: 560, h: 600 },
   apoya: { titulo: "Apoya el proyecto", icono: "shareware", w: 380 },
   servidores: { titulo: "Virtual Servers Incorporated", icono: "servers", w: 470, h: 230 },
-  reproductor: { titulo: "Reproductor.exe", icono: "music", w: 600, h: 236 },
+  reproductor: { titulo: "Reproductor.exe", icono: "music", w: 600, h: 268 },
   escucha: { titulo: "Propiedades de sinforma:/ (D:)", icono: "cdrom", w: 340 },
   visuales: { titulo: "VISUALES - sinforma:/", icono: "tv", w: 540, h: 400 },
   secreto: { titulo: "VIDEO SECRETO", icono: "video", w: 340 },
@@ -130,7 +135,7 @@ const TODOS: { app: AppId; etiqueta: string; nuevo?: boolean }[] = [
   { app: "galeria", etiqueta: "ART Gallery" },
   { app: "apoya", etiqueta: "Apoya el proyecto" },
   { app: "servidores", etiqueta: "Virtual Servers Incorporated" },
-  { app: "reproductor", etiqueta: "Reproductor Preview" },
+  { app: "reproductor", etiqueta: "Reproductor" },
   { app: "escucha", etiqueta: "Escucha sinforma:/" },
   { app: "visuales", etiqueta: "VISUALES" },
   { app: "secreto", etiqueta: "VIDEO SECRETO" },

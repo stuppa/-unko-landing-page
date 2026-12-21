@@ -8,6 +8,19 @@ const reloj = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const CON_AUDIO = PISTAS.flatMap((p, i) => (p.src ? [i] : []))
 
 // "visual": la pantalla se mueve sin audio, porque el navegador no deja sonar nada al cargar.
+// iOS ignora audio.volume (siempre suena al 100%): ahí el volumen pasa por Web Audio.
+function ganancia(a: HTMLAudioElement) {
+  a.volume = 0.5
+  if (a.volume === 0.5) return null // el navegador sí respeta el volumen
+  // que el switch de silencio del iPhone no la calle (Safari 17+)
+  const sesion = (navigator as { audioSession?: { type: string } }).audioSession
+  if (sesion) sesion.type = "playback"
+  const ctx = new AudioContext()
+  const g = ctx.createGain()
+  ctx.createMediaElementSource(a).connect(g).connect(ctx.destination)
+  return { ctx, g }
+}
+
 type Estado = "visual" | "sonando" | "pausa" | "alto"
 const LETRERO: Record<Estado, string> = {
   visual: "> REPRODUCIENDO",
@@ -26,11 +39,20 @@ export function Reproductor() {
   const [estado, setEstado] = useState<Estado>("visual")
   const [t, setT] = useState(0)
   const [dur, setDur] = useState(PISTAS[0].duracion)
-  const [vol, setVol] = useState(0.7) // arranca solo: que no reviente al primer clic
+  const [vol, setVol] = useState(0.7) // 70% para todos: arranca solo, que no reviente al primer clic
+  const web = useRef<ReturnType<typeof ganancia>>(null)
+  const despertar = () => void web.current?.ctx.resume() // iOS solo la deja sonar tras un toque
+
+  // una sola vez por <audio>: conectarlo dos veces truena. ponytail: sin cerrar el contexto, vive lo que vive la página
+  useEffect(() => {
+    if (audio.current && !web.current) web.current = ganancia(audio.current)
+  }, [])
 
   useEffect(() => {
-    if (audio.current) audio.current.volume = vol * PISTAS[pista].volumen
-  }, [vol, pista])
+    const v = vol * PISTAS[pista].volumen
+    if (web.current) web.current.g.gain.value = mudo ? 0 : v
+    else if (audio.current) audio.current.volume = v
+  }, [vol, pista, mudo])
 
   useEffect(() => {
     if (estado !== "visual") return
@@ -54,6 +76,7 @@ export function Reproductor() {
     const intentar = () => {
       if (cargada.current >= 0 || jugandoRef.current) return fin.abort() // ya la tocaron a mano, o están jugando
       if (!a.getAttribute("src")) a.src = PISTAS[0].src
+      despertar()
       a.play().then(() => {
         fin.abort()
         cargada.current = 0
@@ -86,6 +109,7 @@ export function Reproductor() {
       setDur(PISTAS[n].duracion)
     }
     setEstado("sonando")
+    despertar()
     a.play().catch((err: DOMException) => {
       if (err.name === "AbortError") return // se pausó antes de empezar
       cargada.current = -1
@@ -179,6 +203,19 @@ export function Reproductor() {
           />
         </label>
       </div>
+      <details className="lista">
+        <summary>Canciones ({PISTAS.length})</summary>
+        <ol className="hundido">
+          {PISTAS.map((p, i) => (
+            <li key={i}>
+              <button className="fila" aria-pressed={i === pista} disabled={!p.src} onClick={() => tocar(i)}>
+                <span>{i + 1}. {p.nombre}</span>
+                <span>{p.src ? reloj(p.duracion) : "próximamente"}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </details>
     </div>
   )
 }

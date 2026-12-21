@@ -88,4 +88,29 @@
 .u98 .palm-repro .posicion { padding: 0; color: #cfd6cc; }
 .u98 .palm-repro .transporte { flex-wrap: nowrap; gap: 3px; }
 .u98 .palm-repro .transporte button { flex: 1; min-width: 0; min-height: 34px; padding: 0; }
-.u98 .palm-repro .volumen { display: none; } /* en el teléfono manda el volumen del teléfono */
+.u98 .palm-repro :is(.volumen, .lista) { display: none; } /* en el teléfono manda el volumen del teléfono */
+
+/* la bienvenida en chiquito: tarjeta abajo, el lanzador se sigue viendo */
+.u98 .palm-bienvenida .contenido { display: grid; gap: 10px; }
+.u98 .palm-bienvenida img { display: block; width: 100%; max-height: 22dvh; object-fit: contain; }
+.u98 .palm-botones { display: flex; gap: 8px; }
+
+/* control del juego: el área de Graffiti se vuelve trackpad, con dos botones físicos abajo */
+.u98 .palm-repro[hidden] { display: none; }
+.u98 .palm .juego:not(#j) .j-mano { display: block; } /* también en el menú: ahí también se apunta */
+.u98 .palm-control { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.u98 .palm-trackpad {
+  height: 118px;
+  touch-action: none;
+  border: 1px solid #8c9488;
+  border-radius: 6px 6px 2px 2px;
+  /* la serigrafía del Graffiti: la raya que separa letras y números, y las marquitas */
+  background:
+    linear-gradient(#8c9488, #8c9488) 50% 12px / 1px calc(100% - 24px) no-repeat,
+    radial-gradient(circle, #5a625a 1px, transparent 1.5px) 0 0 / 14px 14px,
+    #262926;
+}
+.u98 .palm-trackpad:active { background-color: #2c302d; }
+.u98 .palm-clics { display: flex; gap: 5px; }
+.u98 .palm-clics button { flex: 1; height: 30px; display: grid; place-items: center; text-align: center; color: #cfd6cc; font: bold 14px/1 var(--pixel); border: 1px solid #8c9488; border-radius: 2px 2px 6px 6px; background: #1d201e; }
+.u98 .palm-clics button:active { background: #10106a; color: #fff; }
