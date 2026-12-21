@@ -78,6 +78,8 @@ export function Reproductor() {
       if (!a.getAttribute("src")) a.src = PISTAS[0].src
       despertar()
       a.play().then(() => {
+        // en iPhone sale por Web Audio: si el toque no alcanzó a despertarlo, avanza mudo; espera al siguiente
+        if (web.current && web.current.ctx.state !== "running") return
         fin.abort()
         cargada.current = 0
         setT(0)
@@ -87,7 +89,8 @@ export function Reproductor() {
       }, () => {})
     }
     intentar()
-    for (const ev of ["pointerdown", "pointerup", "keydown"]) addEventListener(ev, intentar, { signal: fin.signal })
+    // Safari en iPhone solo deja sonar con touchend o click; Chrome también con pointerdown, pointerup y keydown
+    for (const ev of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) addEventListener(ev, intentar, { signal: fin.signal })
     return () => fin.abort()
   }, [])
 
