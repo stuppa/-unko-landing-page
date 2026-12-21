@@ -294,7 +294,7 @@ export const SERVIDORES = [
 export const CREADORES = [
   { nombre: "UNKO", rol: "habitante del limbo digital", href: "https://www.instagram.com/unkochan_666/" },
   { nombre: "fullmoonlullaby", rol: "música", href: "https://www.instagram.com/fullmoon_lullabymp3/" },
-  { nombre: "f()under", rol: "webmaster services", href: "" },
+  { nombre: "Founder", rol: "webmaster services", href: "https://founder.com.mx" },
   { nombre: "mancat_666", rol: "diseño visual", href: "https://www.instagram.com/man_cat666/" },
 ]
 

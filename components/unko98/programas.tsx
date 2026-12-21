@@ -273,7 +273,7 @@ const Creadores = () => (
     filas={CREADORES.map((c) => [
       <b key="n">{c.nombre}</b>,
       c.rol,
-      c.href ? <Enlace key="l" nombre="Instagram" href={c.href} className="" /> : "—",
+      c.href ? <Enlace key="l" nombre={c.href.includes("instagram.com") ? "Instagram" : new URL(c.href).hostname} href={c.href} className="" /> : "—",
     ])}
   />
 )
