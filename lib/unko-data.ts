@@ -227,7 +227,7 @@ export const BIENVENIDA = {
   pie: [
     "©2026 UNKO.WORLD™ — Repositorio activo de estados no resueltos.",
     "Este entorno conserva residuos de interacción. Algunos datos pueden no corresponder a un origen verificable.",
-    "Servicio mantenido por f()under",
+    "Servicio mantenido por Founder",
     "Diseño visual por mancat_666.",
     "Último respaldo: dañado.",
   ],

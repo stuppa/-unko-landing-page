@@ -11,8 +11,11 @@ let ctx: AudioContext | undefined
 
 /** Los navegadores solo dejan sonar después de una interacción: se llama en la primera. */
 export function despertar() {
-  ctx ??= new AudioContext()
-  if (ctx.state === "suspended") void ctx.resume()
+  if (ctx?.state === "running") return
+  // al bloquear o salir del navegador queda "suspended" o "interrupted" (iOS), y resume() no siempre lo revive.
+  // Uno nuevo sí, porque esto corre dentro del toque. Los tonos no guardan nada en el viejo.
+  void ctx?.close().catch(() => {})
+  ctx = new AudioContext()
 }
 
 export function sonar(cual: keyof typeof TONOS) {

@@ -117,7 +117,11 @@ function Mundo() {
         </p>
         <hr />
         <footer>
-          {BIENVENIDA.pie.map((l) => <p key={l}>{l}</p>)}
+          {BIENVENIDA.pie.map((l) => (
+            <p key={l}>
+              {l.endsWith("Founder") ? <>{l.slice(0, -7)}<Enlace nombre="Founder" href="https://founder.com.mx" className="" /></> : l}
+            </p>
+          ))}
           <p className="rojo">{BIENVENIDA.pieRojo}</p>
         </footer>
     </Navegador>
