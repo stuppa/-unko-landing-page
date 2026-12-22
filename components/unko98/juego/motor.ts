@@ -609,6 +609,9 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
     rt.setSize(rw, rh)
     tableroUI.width = tablero.width = rw
     tableroUI.height = tablero.height = rh
+    // three aparta la textura en la GPU con medida fija: sin soltarla, al crecer el texto ya no se sube y desaparece
+    texUI.dispose()
+    texLetrero.dispose()
     avisar({ zonas: redibujar() })
     post.uniforms.uRes.value.set(Math.round(w * c), Math.round(h * c))
     post.uniforms.uFuente.value.set(rw, rh)

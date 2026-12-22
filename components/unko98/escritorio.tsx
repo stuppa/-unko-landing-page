@@ -276,7 +276,7 @@ export function Escritorio() {
               </Ventana>
             ))}
 
-            {globo && (
+            {globo && !jugando && ( // maximizado, taparía las opciones del juego
               <div className="globo" role="status">
                 <button
                   className="plano globo-texto"
