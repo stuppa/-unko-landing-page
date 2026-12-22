@@ -80,6 +80,10 @@ button.plano:not(:disabled) {
 .u98 .icono.elegido span { background: #000080; text-shadow: none; }
 .u98 .icono:focus-visible span { border: 1px dotted #ffff7f; }
 .u98 .icono.elegido img { filter: brightness(0.7) sepia(1) hue-rotate(190deg) saturate(3); }
+/* cuadro detrás al pasar el cursor; en táctil no, porque se queda pegado */
+@media (hover: hover) {
+  .u98 button.icono:hover, .u98 .explorador button:hover:not(:focus) { background: rgb(49 106 197 / 0.35); box-shadow: inset 0 0 0 1px rgb(150 190 255 / 0.8); }
+}
 .u98 .icono em { margin-top: -3px; padding: 0 4px; background: #ffd83b; color: #000; font-style: normal; line-height: 13px; }
 
 /* ── Ventanas ────────────────────────────────────── */
