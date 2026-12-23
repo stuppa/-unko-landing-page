@@ -1,0 +1,164 @@
+import type { CSSProperties, ReactNode } from "react"
+
+// El correo de bienvenida. Un correo no es una página: solo tablas y estilos en línea,
+// y todo lo que se mueve es un GIF (public/correo/), porque Gmail borra las animaciones de CSS.
+
+const SITIO = "https://www.unko.world"
+export const ASUNTO = "¡¡Bienvenido a UNKOWORLD!!"
+
+const TIMES = '"Times New Roman", Times, serif'
+const SISTEMA = '"MS Sans Serif", Tahoma, Arial, sans-serif'
+const SALIENTE = { borderStyle: "solid", borderWidth: 2, borderColor: "#ffffff #404040 #404040 #ffffff" }
+const HUNDIDO = { borderStyle: "solid", borderWidth: 2, borderColor: "#808080 #ffffff #ffffff #808080" }
+
+const AVISOS = ["la merch esté lista", "salga un nuevo lanzamiento", "algo cambie en unkoworld"]
+
+const ICONOS = [
+  { icono: "music", texto: "Música" },
+  { icono: "art", texto: "Galería" },
+  { icono: "manifesto", texto: "Manifiesto" },
+  { icono: "juego", texto: "Juegos" },
+]
+
+/** Tabla de acomodo: es la única forma de que se vea igual en todos los lectores de correo. */
+function Tabla({ children, style, fondo }: { children: ReactNode; style?: CSSProperties; fondo?: string }) {
+  return (
+    <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0} style={style} {...(fondo ? { background: fondo } : {})}>
+      <tbody>{children}</tbody>
+    </table>
+  )
+}
+
+const Fila = ({ children, style }: { children: ReactNode; style?: CSSProperties }) => (
+  <tr>
+    <td align="center" style={style}>{children}</td>
+  </tr>
+)
+
+/** `sitio`: de dónde salen las imágenes. `baja`: link para darse de baja; en los Broadcasts de Resend es {{{RESEND_UNSUBSCRIBE_URL}}}. */
+export function CorreoBienvenida({ sitio = SITIO, baja }: { sitio?: string; baja?: string }) {
+  const gif = (nombre: string) => `${sitio}/correo/${nombre}.gif`
+  const icono = (nombre: string) => `${sitio}/icons/98/${nombre}.png`
+  const foto: CSSProperties = { display: "block", width: "100%", height: "auto", border: 0 }
+
+  return (
+    <html lang="es">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{ASUNTO}</title>
+      </head>
+      <body style={{ margin: 0, padding: 0, backgroundColor: "#057372" }}>
+        {/* lo que se lee junto al asunto en la bandeja */}
+        <div style={{ display: "none", maxHeight: 0, overflow: "hidden" }}>UNKO ya sabe dónde encontrarte.</div>
+        <Tabla style={{ backgroundColor: "#057372" }}>
+          <Fila style={{ padding: "20px 8px" }}>
+            <Tabla style={{ maxWidth: 600, margin: "0 auto", backgroundColor: "#c0c0c0", ...SALIENTE }}>
+              {/* barra de título */}
+              <Fila style={{ padding: 2 }}>
+                <Tabla style={{ backgroundColor: "#000080", backgroundImage: "linear-gradient(90deg, #000080, #1084d0)" }}>
+                  <tr>
+                    <td width={24} style={{ padding: "4px 0 4px 5px" }}>
+                      <img src={icono("sobre")} alt="" width={16} height={16} style={{ display: "block" }} />
+                    </td>
+                    <td align="left" style={{ font: `bold 13px ${SISTEMA}`, color: "#ffffff" }}>Tienes un mensaje</td>
+                    <td align="right" style={{ padding: "3px 4px" }}>
+                      {["_", "□", "×"].map((c) => (
+                        <span key={c} aria-hidden="true" style={{ display: "inline-block", width: 14, marginLeft: 2, backgroundColor: "#c0c0c0", color: "#000000", font: `bold 11px/12px ${SISTEMA}`, textAlign: "center", ...SALIENTE, borderWidth: 1 }}>{c}</span>
+                      ))}
+                    </td>
+                  </tr>
+                </Tabla>
+              </Fila>
+              {/* encabezado del mensaje */}
+              <Fila style={{ padding: "6px 10px 8px" }}>
+                <Tabla>
+                  {[["De:", "UNKO, desde el limbo digital"], ["Para:", "ti"], ["Asunto:", ASUNTO]].map(([campo, valor]) => (
+                    <tr key={campo}>
+                      <td align="left" width={62} style={{ padding: "1px 0", font: `bold 13px ${SISTEMA}`, color: "#000000" }}>{campo}</td>
+                      <td align="left" style={{ padding: "1px 0", font: `13px ${SISTEMA}`, color: "#000000" }}>{valor}</td>
+                    </tr>
+                  ))}
+                </Tabla>
+              </Fila>
+              {/* la página */}
+              <Fila style={{ padding: "0 4px 4px" }}>
+                <Tabla fondo={gif("estrellas")} style={{ backgroundColor: "#000000", backgroundImage: `url(${gif("estrellas")})`, ...HUNDIDO }}>
+                  <Fila>
+                    <img src={gif("marquesina")} alt="★ UNKO.WORLD necesita tu ayuda!! ★" width={560} style={foto} />
+                  </Fila>
+                  <Fila style={{ padding: "22px 16px 14px" }}>
+                    <img src={gif("titulo")} alt={ASUNTO} width={460} style={{ ...foto, maxWidth: 460, margin: "0 auto", color: "#ff1a1a", font: `bold 38px ${TIMES}` }} />
+                  </Fila>
+                  <Fila style={{ padding: "0 10px" }}>
+                    <Tabla>
+                      <tr>
+                        <td width="19%" align="center"><img src={gif("luna")} alt="" width={100} style={foto} /></td>
+                        <td align="center" style={{ padding: "0 10px" }}>
+                          <img src={gif("saluda")} alt="Unko saluda con las dos manos" width={320} style={{ ...foto, boxSizing: "border-box", maxWidth: 328, margin: "0 auto", border: "4px ridge #c0c0c0" }} />
+                        </td>
+                        <td width="19%" align="center"><img src={gif("luna")} alt="" width={100} style={foto} /></td>
+                      </tr>
+                    </Tabla>
+                  </Fila>
+                  <Fila style={{ padding: "20px 24px 0", font: `bold 25px/1.25 ${TIMES}`, color: "#ffff00" }}>
+                    UNKO ya sabe dónde encontrarte.
+                  </Fila>
+                  <Fila style={{ padding: "8px 24px 18px", font: `18px/1.4 ${TIMES}`, color: "#ffffff" }}>
+                    Gracias por suscribirte al archivo sentimental del limbo digital. De vez en cuando te llegará una señal, cuando:
+                  </Fila>
+                  <Fila><img src={gif("arcoiris")} alt="" width={560} style={foto} /></Fila>
+                  <Fila style={{ padding: "14px 16px" }}>
+                    <table role="presentation" cellPadding={0} cellSpacing={0} border={0} align="center">
+                      <tbody>
+                        {AVISOS.map((a) => (
+                          <tr key={a}>
+                            <td style={{ padding: "5px 10px 5px 0" }}><img src={gif("nuevo")} alt="★" width={60} style={{ display: "block", color: "#ffff00" }} /></td>
+                            <td align="left" style={{ font: `bold 20px/1.2 ${TIMES}`, color: "#00ffff" }}>{a}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </Fila>
+                  <Fila><img src={gif("arcoiris")} alt="" width={560} style={foto} /></Fila>
+                  <Fila style={{ padding: "24px 16px" }}>
+                    <a href={SITIO} style={{ display: "inline-block", padding: "11px 20px", backgroundColor: "#c0c0c0", color: "#0000ff", font: `bold 19px ${TIMES}`, textDecoration: "underline", ...SALIENTE, borderWidth: 3 }}>
+                      » Entrar a UNKO.WORLD «
+                    </a>
+                  </Fila>
+                  <Fila style={{ padding: "0 10px 20px" }}>
+                    <Tabla style={{ maxWidth: 420, margin: "0 auto" }}>
+                      <tr>
+                        {ICONOS.map((i) => (
+                          <td key={i.icono} width="25%" align="center" style={{ font: `13px ${SISTEMA}`, color: "#ffffff" }}>
+                            <a href={SITIO} style={{ color: "#ffffff", textDecoration: "none" }}>
+                              <img src={icono(i.icono)} alt="" width={40} height={40} style={{ display: "block", margin: "0 auto 5px", border: 0 }} />
+                              {i.texto}
+                            </a>
+                          </td>
+                        ))}
+                      </tr>
+                    </Tabla>
+                  </Fila>
+                  <Fila style={{ backgroundColor: "#000000", padding: "14px 0 4px" }}>
+                    <img src={gif("ojos")} alt="" width={240} style={{ display: "block", border: 0 }} />
+                  </Fila>
+                  <Fila style={{ backgroundColor: "#000000", padding: "0 0 16px", font: `italic 16px ${TIMES}`, color: "#ff5555" }}>
+                    te estoy viendo
+                  </Fila>
+                </Tabla>
+              </Fila>
+              {/* barra de estado */}
+              <Fila style={{ padding: "2px 10px 10px", font: `12px/1.5 ${SISTEMA}`, color: "#000000" }}>
+                Mejor visto en UNKO 98 a 800 × 600.
+                <br />
+                Te llegó este correo porque te suscribiste en unko.world.
+                {baja && <> <a href={baja} style={{ color: "#0000ff" }}>Darme de baja</a></>}
+              </Fila>
+            </Tabla>
+          </Fila>
+        </Tabla>
+      </body>
+    </html>
+  )
+}
