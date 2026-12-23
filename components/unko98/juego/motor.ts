@@ -17,11 +17,12 @@ const COMUNES = {
   uLuzPos: { value: Array.from({ length: MAX_LUCES }, () => new THREE.Vector3()) },
   uLuzCol: { value: Array.from({ length: MAX_LUCES }, () => new THREE.Color(0)) },
   uLuzRad: { value: new Array(MAX_LUCES).fill(1) as number[] },
+  uCurva: { value: new THREE.Vector2() },
 }
 
 const VERT = /* glsl */ `
 uniform vec3 uLuzPos[${MAX_LUCES}]; uniform vec3 uLuzCol[${MAX_LUCES}]; uniform float uLuzRad[${MAX_LUCES}];
-uniform vec3 uAmb; uniform vec2 uReja; uniform float uTemblor; uniform float uHora;
+uniform vec3 uAmb; uniform vec2 uReja; uniform vec2 uCurva; uniform float uTemblor; uniform float uHora;
 varying vec2 vUv2; varying vec3 vAfin; varying vec3 vLuz; varying float vDist;
 float h(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.71))) * 43758.5); }
 void main() {
@@ -32,6 +33,7 @@ void main() {
   vec4 mundo = m * vec4(position, 1.0);
   vec3 n = normalize(mat3(m) * normal + vec3(0.0, 1e-5, 0.0));
   vec4 vista = viewMatrix * mundo;
+  vista.xy += uCurva * vista.z * vista.z; // el mundo se dobla a lo lejos
   vec4 p = projectionMatrix * vista;
   if (p.w > 0.05) {
     float k = floor(uHora * 18.0);
@@ -74,6 +76,7 @@ void main() {
   gl_FragColor = vec4(floor(c * 31.0 + d) / 31.0, uOpac);
 }`
 
+const DERECHO = new THREE.Vector2()
 const BLANCA = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)
 BLANCA.needsUpdate = true
 
@@ -177,8 +180,10 @@ export type Luz = { pos: [number, number, number]; color: number; radio: number;
 export type Escena = {
   raiz: THREE.Object3D
   luces: Luz[]
-  ambiente: number
-  niebla: [color: number, desde: number, hasta: number]
+  ambiente: THREE.ColorRepresentation
+  niebla: [color: THREE.ColorRepresentation, desde: number, hasta: number]
+  /** Cuánto se dobla el mundo a lo lejos. */
+  curva?: THREE.Vector2
   tick?: (hora: number, dt: number) => void
 }
 export type Tocable = { nombre: string; obj: THREE.Object3D; alPasar?: () => void }
@@ -210,7 +215,8 @@ const SIN_ACENTO: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o",
 
 export type Motor = ReturnType<typeof crearMotor>
 
-export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: THREE.Texture, avisar: (u: Partial<UI>) => void) {
+/** cuadros: por segundo. 20 como la consola; los juegos de reflejos piden más. */
+export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: THREE.Texture, avisar: (u: Partial<UI>) => void, cuadros = 20) {
   const lienzo = document.createElement("canvas")
   lienzo.setAttribute("aria-hidden", "true")
   caja.prepend(lienzo)
@@ -272,6 +278,7 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
   escenaPost.add(cuadro)
 
   const mundo = new THREE.Scene()
+  const fondo = (mundo.background = new THREE.Color(0))
   const camara = new THREE.PerspectiveCamera(45, 4 / 3, 0.05, 80)
   const toma = { pos: new THREE.Vector3(0, 1, 4), mira: new THREE.Vector3(0, 1, 0), fov: 45 }
   let actual: Escena | null = null
@@ -417,10 +424,6 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
     if (actual) tirar(actual.raiz)
     actual = e
     mundo.add(e.raiz)
-    COMUNES.uAmb.value.set(e.ambiente)
-    COMUNES.uNiebla.value.set(e.niebla[0])
-    COMUNES.uNieblaR.value.set(e.niebla[1], e.niebla[2])
-    mundo.background = new THREE.Color(e.niebla[0])
     giro.x = giro.y = 0
   }
 
@@ -518,25 +521,39 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
   let id = 0
   let pausado = false
   let acumulado = 0
-  // calidad que se ajusta sola: si el equipo no llega a 20 cuadros, la cinta baja de resolución
+  // calidad que se ajusta sola: si el equipo no llega a los cuadros pedidos, la cinta baja de resolución
   let escala = 1
-  let ritmo = 0.05
   let ultimoCuadro = 0
+  let contados = 0
+  let suma = 0
+  let alPrincipio = 0 // lo que tardaba cada cuadro antes de bajarle
+  let decidido = false
+  function medirRitmo(ahora: number) {
+    if (ultimoCuadro) { suma += Math.min(0.2, (ahora - ultimoCuadro) / 1000); contados++ } // un tirón suelto no cuenta
+    ultimoCuadro = ahora
+    if (contados < 45 || decidido) return
+    const ritmo = suma / contados
+    contados = suma = 0
+    if (ritmo < 1.5 / cuadros) return
+    alPrincipio ||= ritmo
+    if (escala > 0.45) escala *= 0.8
+    else {
+      decidido = true
+      // ni así mejoró: lo frena la pantalla (ahorro de batería), no el equipo. Se regresa la calidad
+      if (ritmo > alPrincipio * 0.9) escala = 1
+    }
+    ajustar()
+  }
   function cuadroSig(ahora: number) {
     id = requestAnimationFrame(cuadroSig)
     mano.style.transform = `translate(${manoX + temblorMano.x - 8}px, ${manoY + temblorMano.y - 2}px)`
     acumulado += (ahora - antes) / 1000
     antes = ahora
-    if (acumulado < 1 / 20) return // la consola no daba para más: 20 cuadros por segundo
+    // el margen perdona el vaivén de la pantalla; con 60 es más, para que una de 75 o 90 Hz no caiga a la mitad
+    if (acumulado < (cuadros > 30 ? 0.6 : 0.9) / cuadros) return
     const dt = Math.min(0.1, acumulado)
     acumulado = 0
-    if (ultimoCuadro) ritmo += ((ahora - ultimoCuadro) / 1000 - ritmo) * 0.05
-    ultimoCuadro = ahora
-    if (ritmo > 0.075 && escala > 0.45) {
-      escala *= 0.8
-      ritmo = 0.05
-      ajustar()
-    }
+    medirRitmo(ahora)
     const quieto = !lienzo.clientWidth // ventana minimizada
     if (quieto !== pausado) audio.pausa((pausado = quieto))
     if (quieto) return
@@ -545,6 +562,15 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
     for (const t of [...tareas]) if (t(dt)) tareas.delete(t)
     actual?.tick?.(hora, dt)
 
+    // cada cuadro y no al poner la escena: estos valores los comparten todos los motores abiertos
+    if (actual) {
+      COMUNES.uAmb.value.set(actual.ambiente)
+      COMUNES.uNiebla.value.set(actual.niebla[0])
+      COMUNES.uNieblaR.value.set(actual.niebla[1], actual.niebla[2])
+      fondo.set(actual.niebla[0])
+    }
+    COMUNES.uCurva.value.copy(actual?.curva ?? DERECHO)
+    COMUNES.uReja.value.set(rt.width * 0.28, rt.height * 0.28)
     COMUNES.uHora.value = hora
     COMUNES.uTemblor.value = (fx.temblor + fx.glitch * 0.12) * calma
     for (let i = 0; i < MAX_LUCES; i++) {
@@ -615,7 +641,6 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
     avisar({ zonas: redibujar() })
     post.uniforms.uRes.value.set(Math.round(w * c), Math.round(h * c))
     post.uniforms.uFuente.value.set(rw, rh)
-    COMUNES.uReja.value.set(rw * 0.28, rh * 0.28)
     camara.aspect = w / h
     encuadrar()
   }

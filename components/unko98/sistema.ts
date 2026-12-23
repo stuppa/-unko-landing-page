@@ -13,11 +13,12 @@ export type Datos = {
 }
 
 export type Sistema = {
-  abrir: (app: AppId, datos?: Datos) => void
+  /** lugar: dónde ponerla en el escritorio; sin él se acomoda sola */
+  abrir: (app: AppId, datos?: Datos, lugar?: { x: number; y: number; w?: number }) => void
   cerrar: (clave: string) => void
   avisar: (aviso: Aviso) => void
   mudo: boolean
-  /** el_cuarto_de_unko.exe está abierto */
+  /** hay un juego abierto (el_cuarto_de_unko.exe o no_corras.exe) */
   jugando: boolean
 }
 

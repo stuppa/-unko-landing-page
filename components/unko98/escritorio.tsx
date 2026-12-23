@@ -4,10 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   APAGADO, AVISOS, FONDO_QUIETO, GLOBO, ICONOS, LANZAMIENTO, SUSURROS, VENTANAS, VIDEO_FONDO, type AppId, type Aviso,
 } from "@/lib/unko-data"
+import { leerReto } from "@/lib/nocorras"
 import { despertar, sonar, sonido } from "@/lib/sonido"
 import { Palm } from "./palm"
 import { PROGRAMAS } from "./programas"
-import { SistemaContext, type Datos } from "./sistema"
+import { SistemaContext, type Datos, type Sistema } from "./sistema"
 import { Ventana } from "./ventana"
 
 type Abierta = {
@@ -130,7 +131,7 @@ export function Escritorio() {
     setMudo(!mudo)
   }
 
-  const abrir = useCallback((app: AppId, datos: Datos = {}) => {
+  const abrir: Sistema["abrir"] = useCallback((app, datos = {}, lugar) => {
     if (app === "lanzamiento" && !LANZAMIENTO.visible) return
     sonar(app === "aviso" && datos.aviso?.icono !== "info" ? "error" : "abrir")
     const clave = datos.clave ?? app
@@ -143,11 +144,11 @@ export function Escritorio() {
     setMenu(false)
     setVentanas((vs) => {
       if (vs.some((v) => v.clave === clave))
-        return vs.map((v) => (v.clave === clave ? { ...v, min: false, z: orden } : v))
+        return vs.map((v) => (v.clave === clave ? { ...v, ...lugar, min: false, z: orden } : v))
       const paso = (vs.length % 6) * 22
       const x = Math.max(0, Math.min(Math.round((W - w) / 2) - 30 + paso, W - w))
       const y = Math.max(0, Math.min(Math.round((H - (h ?? 200)) / 2) - 50 + paso, H - (h ?? 200)))
-      return [...vs, { clave, app, datos, x, y, w, h, z: orden, min: false, max: false, foco: true }]
+      return [...vs, { clave, app, datos, x, y, w, h, z: orden, min: false, max: false, foco: true, ...lugar }]
     })
   }, [])
 
@@ -162,7 +163,7 @@ export function Escritorio() {
     [abrir],
   )
 
-  const jugando = ventanas.some((v) => v.app === "juego")
+  const jugando = ventanas.some((v) => v.app === "juego" || v.app === "nocorras")
   const sistema = useMemo(() => ({ abrir, cerrar, avisar, mudo, jugando }), [abrir, cerrar, avisar, mudo, jugando])
 
   const cambiar = (clave: string, cambio: Partial<Abierta>) =>
@@ -175,13 +176,14 @@ export function Escritorio() {
 
   useEffect(() => {
     setVentanas(inicio(esMovil()))
+    if (leerReto(location.search)) abrir("nocorras") // llegó con un reto de alguien más
     const a = setTimeout(() => setGlobo(true), 1500)
     const b = setTimeout(() => document.querySelector(".juego") || avisar(AVISOS.filtracion), 40000) // no interrumpe una partida
     return () => {
       clearTimeout(a)
       clearTimeout(b)
     }
-  }, [avisar])
+  }, [abrir, avisar])
 
   // El menú Inicio se cierra con Escape o al tocar fuera.
   useEffect(() => {
@@ -276,7 +278,8 @@ export function Escritorio() {
               </Ventana>
             ))}
 
-            {globo && !jugando && ( // maximizado, taparía las opciones del juego
+            {/* taparía las opciones del juego; y si ya entró a unko.world, no hay a qué invitarlo */}
+            {globo && !jugando && !ventanas.some((v) => v.app === "mundo") && (
               <div className="globo" role="status">
                 <button
                   className="plano globo-texto"

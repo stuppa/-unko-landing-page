@@ -2,3 +2,6 @@ Originales de los íconos que se reemplazaron por versiones ligeras (paleta de 2
 en public/icons/98/. No se publican: esta carpeta está fuera de public/.
 Los videos e ilustraciones originales siguen en public/ con su nombre de siempre;
 el sitio ahora usa fondo-ojos.mp4, luna.mp4 y unko/*.webp.
+
+cruceta.png es la cruz con el cristo de no_corras.exe en grande (1380x1446, fondo transparente);
+cruceta.glsl es la escultura, por si hay que cambiarle algo.

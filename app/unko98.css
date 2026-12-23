@@ -168,10 +168,7 @@ button.plano:not(:disabled) {
 .u98 .pagina > :not(.marquesina) { margin-inline: 16px; }
 .u98 .pagina h1 { margin-block: 18px 2px; font-size: 40px; line-height: 1.1; font-weight: bold; }
 .u98 .pagina .subtitulo { margin-bottom: 18px; font-size: 22px; font-style: italic; color: #0000ff; }
-.u98 .pagina .parpadea { color: #ff0000; animation: parpadea 1s steps(1) infinite; }
 @keyframes parpadea { 50% { color: #0000ff; } }
-.u98 .pagina .contador { display: table; margin: 10px auto 0; padding: 2px 8px; background: #000; color: #5ff09a; font: 16px var(--lcd); }
-.u98 .pagina .anuncio { display: block; width: min(92%, 560px); margin: 0 auto 18px; border: 4px ridge #c0c0c0; }
 .u98 .marquesina { display: flex; overflow: hidden; background: #000; color: #ffff00; padding: 4px 0; font-weight: bold; white-space: nowrap; }
 .u98 .marquesina span { flex: none; padding-right: 40px; animation: marquesina 22s linear infinite; }
 @keyframes marquesina { to { transform: translateX(-100%); } }
@@ -184,6 +181,20 @@ button.plano:not(:disabled) {
 .u98 button.link:focus { outline-offset: 1px; }
 .u98 .pagina hr { border: 0; border-top: 1px solid #808080; border-bottom: 1px solid #dfdfdf; }
 .u98 .pagina footer { margin-top: 12px; font-size: 15px; color: #333; display: grid; gap: 3px; }
+
+/* ── Bienvenida y gracias: el dibujo y su texto ──── */
+.u98 .portal { flex: 1; display: grid; grid-template-columns: 44% 1fr; }
+.u98 .portal > img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: 30% 0; }
+.u98 .portal > div { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; min-height: 0; padding: 16px 20px; overflow: auto; text-align: center; }
+.u98 .portal h1 { margin: 0; font: bold 38px/1.05 "Times New Roman", Times, serif; color: #f00; -webkit-font-smoothing: auto; animation: parpadea 1s steps(1) infinite; }
+.u98 .portal p { font: 17px/1.35 "Times New Roman", Times, serif; word-spacing: normal; -webkit-font-smoothing: auto; }
+.u98 .portal p[role="status"], .u98 .portal p.gris { font-size: 14px; }
+.u98 .portal form { width: 100%; grid-template-columns: 1fr auto; gap: 6px; }
+.u98 .portal input[type="email"] { width: 100%; min-width: 0; height: 28px; background: #fff; color: #000; user-select: text; }
+.u98 .portal form button { min-height: 28px; font-weight: bold; }
+.u98 .portal.gracias { grid-template: 150px 1fr / 1fr; }
+.u98 .portal.gracias h1 { font-size: 28px; }
+.u98 .portal.gracias > div { gap: 10px; padding: 12px 16px; }
 
 /* ── Imágenes ────────────────────────────────────── */
 .u98 .lienzo { flex: 1; background: #000; overflow: hidden; }

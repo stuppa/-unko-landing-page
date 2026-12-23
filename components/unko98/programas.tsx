@@ -3,16 +3,17 @@
 import dynamic from "next/dynamic"
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import {
-  ABOUT, AVISOS, BIENVENIDA, CONTRASENA, CREADORES, DONAR, FECHA_TEXTO, GLOSARIO, ILUSTRACION,
+  ABOUT, AVISOS, BIENVENIDA, CONTRASENA, CREADORES, DONAR, FECHA_TEXTO, GLOSARIO, GRACIAS, ILUSTRACION,
   LANZAMIENTO, LUNA, PORTAL, MANIFIESTO, MERCH, PAPELERA, PLATAFORMAS, RECUERDOS, REDES, SERVIDORES, SHAREWARE,
-  TIENDA, VIDEO_SECRETO, YOUTUBE_VISUAL_ID, type AppId, type Aviso,
+  TIENDA, VIDEO_SECRETO, YOUTUBE_VISUAL_ID, type AppId, type Aviso, VENTANAS,
 } from "@/lib/unko-data"
 import { Buscarecuerdos } from "./buscarecuerdos"
 import { Reproductor } from "./reproductor"
-import { useSistema, type Datos } from "./sistema"
+import { useSistema, type Datos, type Sistema } from "./sistema"
 
-// three.js pesa: solo se descarga al abrir el juego
+// three.js pesa: solo se descarga al abrir un juego
 const Juego = dynamic(() => import("./juego/juego"), { ssr: false })
+const NoCorras = dynamic(() => import("./nocorras/nocorras"), { ssr: false })
 
 type Props = { datos: Datos; clave: string }
 
@@ -48,7 +49,7 @@ function Navegador({ direccion, children }: { direccion: string; children: React
     ["megafono", "Advertise", () => avisar(AVISOS.advertise)],
     ["shareware", "Shareware", () => abrir("apoya")],
     ["lupa", "Buscar", () => avisar(AVISOS.buscar)],
-    ["sobre", "E-mail", () => avisar(AVISOS.email)],
+    ["sobre", "E-mail", () => abrir("bienvenida")],
   ]
   return (
     <>
@@ -71,23 +72,73 @@ function Navegador({ direccion, children }: { direccion: string; children: React
   )
 }
 
-const Portal = () => {
-  const { abrir } = useSistema()
+/** unko.world y las gracias lado a lado, sin taparse. En pantallas chicas unko.world se angosta. */
+function abrirJuntas(abrir: Sistema["abrir"]) {
+  const aire = 10
+  const g = VENTANAS.gracias
+  const w = Math.min(VENTANAS.mundo.w, innerWidth - g.w - aire * 3)
+  const x = Math.round((innerWidth - w - aire - g.w) / 2)
+  abrir("mundo", {}, { x, y: 40, w })
+  // un instante después, para que se quede con el foco
+  setTimeout(() => abrir("gracias", {}, { x: x + w + aire, y: 40 }), 300)
+}
+
+function Portal({ clave }: { clave: string }) {
+  const { abrir, cerrar } = useSistema()
+  const [estado, setEstado] = useState<"" | "enviando" | "error">("")
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const datos = Object.fromEntries(new FormData(e.currentTarget))
+    setEstado("enviando")
+    const ok = await fetch("/api/correo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    }).then((r) => r.ok, () => false)
+    if (!ok) return setEstado("error")
+    cerrar(clave)
+    abrirJuntas(abrir)
+  }
+
   return (
-    <Navegador direccion={PORTAL.direccion}>
-      <h1 className="parpadea">{PORTAL.titulo}</h1>
-      <img
-        className="anuncio"
-        src={PORTAL.anuncio}
-        alt="Unko saluda. Entra al portal ahora. No es solo un programa, es un entorno."
-      />
-      <p>
-        <button className="plano link" onClick={() => abrir("mundo")}>{PORTAL.entrar}</button>
-      </p>
-      <p className="contador">{PORTAL.visitante}</p>
-      <hr />
-      <footer><p>{PORTAL.pie}</p></footer>
-    </Navegador>
+    <div className="hundido portal">
+      <img src={PORTAL.dibujo} alt="Unko saluda con las dos manos" />
+      <div>
+        <h1>{PORTAL.titulo}</h1>
+        <p>{PORTAL.texto}</p>
+        <form onSubmit={enviar}>
+          <input type="email" name="correo" aria-label="Tu correo" placeholder="tu@correo.com" autoComplete="email" maxLength={254} required />
+          <input className="oculto" type="text" name="sitio" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+          <button disabled={estado === "enviando"}>{estado === "enviando" ? "Enviando…" : "Enviar"}</button>
+        </form>
+        <p role="status" className={estado === "error" ? "rojo" : "gris"}>{estado === "error" ? PORTAL.error : PORTAL.nota}</p>
+        <button
+          className="plano link"
+          onClick={() => {
+            cerrar(clave)
+            abrir("mundo")
+          }}
+        >
+          {PORTAL.entrar}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Gracias({ clave }: { clave: string }) {
+  const { cerrar } = useSistema()
+  return (
+    <div className="hundido portal gracias">
+      <img src={PORTAL.dibujo} alt="" />
+      <div>
+        <h1>{GRACIAS.titulo}</h1>
+        <p>{GRACIAS.texto}</p>
+        <p className="gris">{GRACIAS.nota}</p>
+        <button onClick={() => cerrar(clave)}>Aceptar</button>
+      </div>
+    </div>
   )
 }
 
@@ -464,7 +515,8 @@ function Dialogo({ aviso, clave }: { aviso: Aviso; clave: string }) {
 
 export const PROGRAMAS: Record<AppId, (p: Props) => ReactNode> = {
   mundo: () => <Mundo />,
-  bienvenida: () => <Portal />,
+  bienvenida: ({ clave }) => <Portal clave={clave} />,
+  gracias: ({ clave }) => <Gracias clave={clave} />,
   imagen: () => <Visor {...ILUSTRACION} />,
   luna: () => <Luna />,
   manifiesto: () => <Notas texto={MANIFIESTO} />,
@@ -483,6 +535,7 @@ export const PROGRAMAS: Record<AppId, (p: Props) => ReactNode> = {
   tienda: () => <Tienda />,
   buscarecuerdos: () => <Buscarecuerdos />,
   juego: () => <Juego />,
+  nocorras: () => <NoCorras />,
   papelera: () => <Papelera />,
   visor: ({ datos }) => <Visor nombre={datos.titulo ?? ""} src={datos.src ?? ""} zoom={datos.zoom} foco={datos.foco} />,
   notas: ({ datos }) => <Notas texto={datos.texto ?? ""} />,

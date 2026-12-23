@@ -908,3 +908,6 @@ export function lago(caras: Caras, cuerpo: number, reflejado: number) {
     },
   }
 }
+
+// las piezas con las que no_corras.exe arma su pasillo
+export { T, afuera, aTextura, bola, caja, cil, conejo, florOjo, grupo, malla, matorral, pintura, plano }

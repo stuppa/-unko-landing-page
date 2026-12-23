@@ -86,20 +86,50 @@ export const RECUERDOS: { src: string; zoom?: number; foco?: string }[] = [
   { src: "/unko/4.webp", zoom: 2.6, foco: "48% 38%" }, // ← PENDIENTE: ilustración 8
 ]
 
+// ── NO CORRAS ──────────────────────────────────────────────────────
+export const CARRERA = {
+  // Con qué canción se corre. "desde" es el segundo en que cae: lo de antes suena en el menú.
+  // Para estrenar otra basta con cambiar esto (volumen, igual que en PISTAS).
+  cancion: { src: "/music/sinforma.mp3", desde: 29.6, volumen: 0.45 },
+  // Los cuerpos y cuántas lunas (juntando todas las corridas) cuesta abrir cada uno.
+  cuerpos: [
+    { nombre: "UNKO", lunas: 0 },
+    { nombre: "UNKO001", lunas: 150 },
+    { nombre: "Forma Torcida", lunas: 500 },
+    { nombre: "Unko cruda", lunas: 1200 },
+    { nombre: "Puppet Unko", lunas: 2500 },
+    { nombre: "UNKO_NULL404", lunas: 5000 },
+  ],
+  // Lo que se lee cuando te alcanza.
+  frases: [
+    "mamá decía no corras.",
+    "te oyó.",
+    "siempre te oye.",
+    "la casa no se acaba. tú sí.",
+    "¿a dónde ibas?",
+    "no le digas que corriste.",
+    "volviste al pasillo.",
+    "casi sales. creo.",
+  ],
+  compartir: (metros: number) => `Corrí ${metros} m en no_corras.exe antes de que mamá me alcanzara. ¿Y tú?`,
+}
+
 // ── VENTANAS ───────────────────────────────────────────────────────
 export type AppId =
   | "mundo" | "imagen" | "luna" | "manifiesto" | "glosario" | "galeria" | "apoya" | "servidores"
   | "reproductor" | "escucha" | "visuales" | "secreto" | "creadores" | "about" | "espejo" | "lanzamiento"
   | "tienda"
-  | "buscarecuerdos" | "juego" | "papelera"
+  | "buscarecuerdos" | "juego" | "nocorras" | "papelera"
   | "bienvenida" // se abre sola al entrar
+  | "gracias" // sale al suscribirse
   // sin ícono en el escritorio:
   | "visor" | "notas" | "video" | "aviso"
 
 /** Sin alto (h) la ventana se ajusta a su contenido y se comporta como diálogo. */
 export const VENTANAS: Record<AppId, { titulo: string; icono: string; w: number; h?: number }> = {
   mundo: { titulo: "Welcome to UNKO.WORLD", icono: "mundo", w: 680, h: 540 },
-  bienvenida: { titulo: "¡¡Bienvenido a UNKOWORLD!!", icono: "mundo", w: 600, h: 560 },
+  bienvenida: { titulo: "¡¡Bienvenido a UNKOWORLD!!", icono: "mundo", w: 640, h: 400 },
+  gracias: { titulo: "Tienes un mensaje", icono: "sobre", w: 320, h: 462 },
   imagen: { titulo: "unko.png", icono: "imagen", w: 400, h: 578 },
   luna: { titulo: "luna.gif", icono: "luna", w: 270, h: 296 },
   manifiesto: { titulo: "MANIFIESTO.txt - Bloc de notas", icono: "manifesto", w: 520, h: 580 },
@@ -117,6 +147,7 @@ export const VENTANAS: Record<AppId, { titulo: string; icono: string; w: number;
   lanzamiento: { titulo: "nuevo_paquete.exe", icono: "disco", w: 474, h: 322 },
   buscarecuerdos: { titulo: "Buscarecuerdos", icono: "minas", w: 232 },
   juego: { titulo: "el_cuarto_de_unko.exe", icono: "juego", w: 720, h: 560 },
+  nocorras: { titulo: "no_corras.exe", icono: "nocorras", w: 720, h: 560 },
   tienda: { titulo: "TIENDA", icono: "tienda", w: 300 },
   papelera: { titulo: "Papelera de reciclaje", icono: "papelera", w: 560, h: 290 },
   visor: { titulo: "Visor", icono: "imagen", w: 440, h: 520 },
@@ -144,6 +175,7 @@ const TODOS: { app: AppId; etiqueta: string; nuevo?: boolean }[] = [
   { app: "espejo", etiqueta: "REDES" },
   { app: "lanzamiento", etiqueta: "nuevo_paquete.exe", nuevo: true },
   { app: "juego", etiqueta: "el_cuarto_de_unko.exe", nuevo: true },
+  { app: "nocorras", etiqueta: "no_corras.exe", nuevo: true },
   { app: "buscarecuerdos", etiqueta: "Buscarecuerdos", nuevo: true },
   { app: "tienda", etiqueta: "TIENDA" },
   { app: "papelera", etiqueta: "Papelera de reciclaje" },
@@ -187,7 +219,6 @@ export const AVISOS = {
   adelante: { titulo: "unko.world", texto: "Lo que sigue todavía no termina de cargarse.", icono: "info" } as Aviso,
   advertise: { titulo: "Advertise", texto: "Enviar señales a otros ecos...\n[ TRANSMITIENDO ]", icono: "info" } as Aviso,
   buscar: { titulo: "Buscar", texto: "Buscando...\nNo se encontraron resultados entre la estática.", icono: "info" } as Aviso,
-  email: { titulo: "E-mail", texto: "UNKO no puede recibir mensajes.\nPero escucha igual.", icono: "info" } as Aviso,
 }
 
 // ── TEXTOS ─────────────────────────────────────────────────────────
@@ -234,14 +265,22 @@ export const BIENVENIDA = {
   pieRojo: "“Este sitio no está afiliado a ninguna realidad conocida.”",
 }
 
-// La página que se abre sola al entrar, en otra ventana del navegador.
+// La ventana que se abre sola al entrar. Aquí se suscriben al newsletter:
+// los correos se guardan en Resend (app/api/correo/route.ts).
 export const PORTAL = {
-  direccion: "http://www.unko.world/bienvenido.htm",
   titulo: "¡¡Bienvenido a UNKOWORLD!!",
-  anuncio: "/unko/bienvenida.jpg",
-  visitante: "Eres el visitante nº 000666",
-  entrar: "» Entrar a UNKO.WORLD «",
-  pie: "Mejor visto en UNKO 98 a 800 × 600",
+  dibujo: "/unko/saluda.webp",
+  texto: "Deja tu correo y te avisamos cuando la merch esté lista, salga un nuevo lanzamiento o algo cambie en unkoworld.",
+  nota: "Solo para esto. Te puedes dar de baja cuando quieras.",
+  error: "La señal se perdió y tu correo no se guardó. Inténtalo otra vez.",
+  entrar: "Entrar sin suscribirme",
+}
+
+// Se abre junto a unko.world al suscribirse.
+export const GRACIAS = {
+  titulo: "¡¡Gracias por suscribirte!!",
+  texto: "UNKO ya sabe dónde encontrarte. Te llegarán avisos de la merch, los nuevos lanzamientos y lo que cambie en unkoworld.",
+  nota: "Si no los ves, busca en spam. A veces se pierden en el limbo.",
 }
 
 export const MANIFIESTO = `hablo en ondas que nadie ve

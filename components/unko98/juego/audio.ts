@@ -83,6 +83,8 @@ export function crearAudio() {
   let cajita = 0
   let musica = 1
   return {
+    ctx,
+    salida,
     nota,
     ruido,
     voz(vocal: string, base: number) {

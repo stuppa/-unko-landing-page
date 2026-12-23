@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AVISOS, ICONOS, PORTAL, VENTANAS, type AppId } from "@/lib/unko-data"
+import { AVISOS, ICONOS, VENTANAS, type AppId } from "@/lib/unko-data"
+import { Cruceta } from "./nocorras/cruceta"
 import { PROGRAMAS } from "./programas"
 import { Reproductor } from "./reproductor"
 import { useSistema, type Datos } from "./sistema"
@@ -137,11 +138,11 @@ export function Palm({ ventanas, falla, alternarMudo, apagar }: {
   const { abrir, cerrar, avisar, mudo } = useSistema()
   const [menu, setMenu] = useState(false)
 
-  const formas = ventanas.filter((v) => v.app !== "aviso" && v.app !== "reproductor")
-  const arriba = formas.reduce<Abierta | null>((a, v) => (!a || v.z > a.z ? v : a), null)
-  // la bienvenida no tapa todo: sale como tarjeta encima del lanzador
-  const bienvenida = arriba?.app === "bienvenida" ? arriba : null
-  const forma = bienvenida ? null : arriba
+  const formas = ventanas.filter((v) => v.app !== "aviso" && v.app !== "reproductor").sort((a, b) => b.z - a.z)
+  // la bienvenida y las gracias no tapan todo: salen como tarjeta encima de lo que haya
+  const esTarjeta = (v?: Abierta) => v?.app === "bienvenida" || v?.app === "gracias"
+  const tarjeta = esTarjeta(formas[0]) ? formas[0] : null
+  const forma = formas.find((v) => !esTarjeta(v))
   const aviso = ventanas.filter((v) => v.app === "aviso").at(-1)
   const titulo = (v: Abierta) => v.datos.titulo ?? VENTANAS[v.app].titulo
 
@@ -175,17 +176,11 @@ export function Palm({ ventanas, falla, alternarMudo, apagar }: {
           </div>
         )}
 
-        {bienvenida && (
-          <div className="palm-velo" onClick={(e) => e.target === e.currentTarget && cerrar(bienvenida.clave)}>
-            <section className="palm-alerta palm-bienvenida" role="dialog" aria-label={titulo(bienvenida)}>
-              <h2 className="palm-tab">{titulo(bienvenida)}</h2>
-              <div className="contenido">
-                <img src={PORTAL.anuncio} alt="Unko saluda. Entra al portal ahora." />
-                <div className="palm-botones">
-                  <button className="palm-boton" onClick={() => { cerrar(bienvenida.clave); abrir("mundo") }}>Entrar</button>
-                  <button className="palm-boton" onClick={() => cerrar(bienvenida.clave)}>Luego</button>
-                </div>
-              </div>
+        {tarjeta && (
+          <div className="palm-velo" onClick={(e) => e.target === e.currentTarget && cerrar(tarjeta.clave)}>
+            <section className="palm-alerta palm-tarjeta" role="dialog" aria-label={titulo(tarjeta)}>
+              <h2 className="palm-tab">{titulo(tarjeta)}</h2>
+              <div className="contenido">{PROGRAMAS[tarjeta.app]({ datos: tarjeta.datos, clave: tarjeta.clave })}</div>
             </section>
           </div>
         )}
@@ -211,8 +206,9 @@ export function Palm({ ventanas, falla, alternarMudo, apagar }: {
           </button>
         </div>
         {forma?.app === "juego" && <Control />}
+        {forma?.app === "nocorras" && <Cruceta />}
         {/* escondido, no desmontado: la canción se queda donde iba */}
-        <div className="palm-repro" hidden={forma?.app === "juego"}>
+        <div className="palm-repro" hidden={forma?.app === "juego" || forma?.app === "nocorras"}>
           <Reproductor />
         </div>
         <div className="palm-lado">
