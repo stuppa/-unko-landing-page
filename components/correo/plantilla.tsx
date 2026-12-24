@@ -3,6 +3,8 @@ import type { Mensaje } from "./mensaje"
 
 // La plantilla de los correos de UNKO; el contenido se escribe en /admin. Un correo no es una página: solo tablas y estilos en línea,
 // y todo lo que se mueve es un GIF (public/correo/), porque Gmail borra las animaciones de CSS.
+// Modo oscuro: Gmail voltea los colores del texto y de los fondos lisos, pero no las imágenes ni los degradados. Por eso lo que se lee
+// va siempre sobre un color liso (cambian juntos); encima de las estrellas solo van imágenes y rojo, que volteado sigue siendo rojo.
 
 const SITIO = "https://www.unko.world"
 
@@ -10,6 +12,7 @@ const TIMES = '"Times New Roman", Times, serif'
 const SISTEMA = '"MS Sans Serif", Tahoma, Arial, sans-serif'
 const SALIENTE = { borderStyle: "solid", borderWidth: 2, borderColor: "#ffffff #404040 #404040 #ffffff" }
 const HUNDIDO = { borderStyle: "solid", borderWidth: 2, borderColor: "#808080 #ffffff #ffffff #808080" }
+const NEGRO = "linear-gradient(#000000, #000000)" // así el modo oscuro no lo vuelve blanco
 
 const ICONOS = [
   { icono: "music", texto: "Música" },
@@ -66,7 +69,7 @@ export function Correo({ m, sitio = SITIO, baja, medallon }: { m: Mensaje; sitio
             <Tabla style={{ maxWidth: 600, margin: "0 auto", backgroundColor: "#c0c0c0", ...SALIENTE }}>
               {/* barra de título */}
               <Fila style={{ padding: 2 }}>
-                <Tabla style={{ backgroundColor: "#000080", backgroundImage: "linear-gradient(90deg, #000080, #1084d0)" }}>
+                <Tabla style={{ backgroundColor: "#000080" }}>
                   <tr>
                     <td width={24} style={{ padding: "4px 0 4px 5px" }}>
                       <img src={icono("sobre")} alt="" width={16} height={16} style={{ display: "block" }} />
@@ -115,41 +118,47 @@ export function Correo({ m, sitio = SITIO, baja, medallon }: { m: Mensaje; sitio
                     </Tabla>
                   </Fila>
                   )}
-                  <Fila style={{ padding: "20px 24px 0", font: `bold 25px/1.25 ${TIMES}`, color: "#ffff00" }}>{m.frase}</Fila>
-                  <Fila style={{ padding: "8px 24px 18px", font: `18px/1.4 ${TIMES}`, color: "#ffffff" }}>
-                    {m.texto.split("\n").map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>)}
-                  </Fila>
-                  <Fila><img src={gif("arcoiris")} alt="" width={560} style={foto} /></Fila>
-                  {lista.length > 0 && (
-                    <>
-                      <Fila style={{ padding: "14px 16px" }}>
-                        <table role="presentation" cellPadding={0} cellSpacing={0} border={0} align="center">
-                          <tbody>
-                            {lista.map((l, i) => (
-                              <tr key={i}>
-                                <td style={{ padding: "5px 10px 5px 0" }}><img src={gif(m.sello)} alt="★" width={60} style={{ display: "block", color: "#ffff00" }} /></td>
-                                <td align="left" style={{ font: `bold 20px/1.2 ${TIMES}`, color: "#00ffff" }}>{l}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </Fila>
-                      <Fila><img src={gif("arcoiris")} alt="" width={560} style={foto} /></Fila>
-                    </>
+                  {(m.frase || m.texto || lista.length > 0) && (
+                    <Fila style={{ padding: "18px 10px 20px" }}>
+                      <Tabla style={{ maxWidth: 500, margin: "0 auto", backgroundColor: "#c0c0c0", ...SALIENTE }}>
+                        <tr>
+                          <td align="left" style={{ padding: "4px 7px", backgroundColor: "#000080", font: `bold 13px ${SISTEMA}`, color: "#ffffff" }}>{medallon ? "medallon" : "mensaje"}.txt - Bloc de notas</td>
+                        </tr>
+                        <tr>
+                          <td align="left" style={{ padding: "16px 16px 18px", backgroundColor: "#ffffff", font: `18px/1.45 ${TIMES}`, color: "#000000", ...HUNDIDO }}>
+                            {m.frase && <div style={{ paddingBottom: 12, font: `bold 25px/1.2 ${TIMES}`, color: "#c00000" }}>{m.frase}</div>}
+                            {m.texto.split("\n").map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>)}
+                            {lista.length > 0 && (
+                              <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={{ marginTop: 12 }}>
+                                <tbody>
+                                  {lista.map((l, i) => (
+                                    <tr key={i}>
+                                      <td style={{ padding: "5px 10px 5px 0" }}><img src={gif(m.sello)} alt="★" width={60} style={{ display: "block", color: "#c00000" }} /></td>
+                                      <td align="left" style={{ font: `bold 20px/1.2 ${TIMES}`, color: "#000080" }}>{l}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </td>
+                        </tr>
+                      </Tabla>
+                    </Fila>
                   )}
+                  <Fila><img src={gif("arcoiris")} alt="" width={560} style={foto} /></Fila>
                   {m.boton && m.link && (
                     <Fila style={{ padding: "24px 16px" }}>
-                      <a href={m.link} style={{ display: "inline-block", padding: "11px 20px", backgroundColor: "#c0c0c0", color: "#0000ff", font: `bold 19px ${TIMES}`, textDecoration: "underline", ...SALIENTE, borderWidth: 3 }}>
+                      <a href={m.link} style={{ display: "inline-block", padding: "11px 20px", backgroundColor: "#c0c0c0", color: "#000080", font: `bold 19px ${TIMES}`, textDecoration: "underline", ...SALIENTE, borderWidth: 3 }}>
                         » {m.boton} «
                       </a>
                     </Fila>
                   )}
-                  <Fila style={{ padding: "20px 10px" }}>
-                    <Tabla style={{ maxWidth: 420, margin: "0 auto" }}>
+                  <Fila style={{ padding: "0 10px 20px" }}>
+                    <Tabla style={{ maxWidth: 420, margin: "0 auto", backgroundColor: "#c0c0c0", ...SALIENTE }}>
                       <tr>
                         {ICONOS.map((i) => (
-                          <td key={i.icono} width="25%" align="center" style={{ font: `13px ${SISTEMA}`, color: "#ffffff" }}>
-                            <a href={SITIO} style={{ color: "#ffffff", textDecoration: "none" }}>
+                          <td key={i.icono} width="25%" align="center" style={{ padding: "8px 0", font: `13px ${SISTEMA}`, color: "#000000" }}>
+                            <a href={SITIO} style={{ color: "#000000", textDecoration: "none" }}>
                               <img src={icono(i.icono)} alt="" width={40} height={40} style={{ display: "block", margin: "0 auto 5px", border: 0 }} />
                               {i.texto}
                             </a>
@@ -158,10 +167,10 @@ export function Correo({ m, sitio = SITIO, baja, medallon }: { m: Mensaje; sitio
                       </tr>
                     </Tabla>
                   </Fila>
-                  <Fila style={{ backgroundColor: "#000000", padding: "14px 0 4px" }}>
+                  <Fila style={{ backgroundImage: NEGRO, padding: "14px 0 4px" }}>
                     <img src={gif("ojos")} alt="" width={240} style={{ display: "block", border: 0 }} />
                   </Fila>
-                  <Fila style={{ backgroundColor: "#000000", padding: "0 0 16px", font: `italic 16px ${TIMES}`, color: "#ff5555" }}>
+                  <Fila style={{ backgroundImage: NEGRO, padding: "0 0 16px", font: `italic 17px ${TIMES}`, color: "#ff1a1a" }}>
                     te estoy viendo
                   </Fila>
                 </Tabla>
@@ -172,7 +181,7 @@ export function Correo({ m, sitio = SITIO, baja, medallon }: { m: Mensaje; sitio
                 <br />
                 Te llegó este correo porque te suscribiste en unko.world.
                 {medallon && <> Te escribiremos poco: cuando haya merch, música nueva o algo cambie. Cada aviso trae su link para darte de baja.</>}
-                {baja && <> <a href={baja} style={{ color: "#0000ff" }}>Darme de baja</a></>}
+                {baja && <> <a href={baja} style={{ color: "#000080" }}>Darme de baja</a></>}
               </Fila>
             </Tabla>
           </Fila>
