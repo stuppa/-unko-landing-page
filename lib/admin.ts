@@ -58,13 +58,13 @@ export function sesionValida(valor: string | undefined, ahora = Date.now()) {
 const ESPERA = 15 * 60_000
 const fallos = new Map<string, { n: number; hasta: number }>()
 
-/** Cinco fallos y a esperar 15 minutos. Cuenta el intento antes de revisarlo, para que mil a la vez no se cuelen. */
+/** Cinco fallos (o `max`) y a esperar 15 minutos. Cuenta el intento antes de revisarlo, para que mil a la vez no se cuelen. */
 // ponytail: la cuenta vive en la memoria de cada instancia; lo que de verdad protege es la clave larga más el código
-export function intentar(quien: string, bien: () => boolean): "bien" | "mal" | "espera" {
+export function intentar(quien: string, bien: () => boolean, max = 5): "bien" | "mal" | "espera" {
   const ahora = Date.now()
   const f = fallos.get(quien)
   const n = f && f.hasta > ahora ? f.n : 0
-  if (n >= 5) return "espera"
+  if (n >= max) return "espera"
   if (fallos.size > 1000) for (const [k, v] of fallos) if (v.hasta <= ahora) fallos.delete(k)
   fallos.set(quien, { n: n + 1, hasta: ahora + ESPERA })
   if (!bien()) return "mal"

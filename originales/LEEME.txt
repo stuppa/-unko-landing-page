@@ -5,3 +5,10 @@ el sitio ahora usa fondo-ojos.mp4, luna.mp4 y unko/*.webp.
 
 cruceta.png es la cruz con el cristo de no_corras.exe en grande (1380x1452, fondo transparente);
 cruceta.glsl es la escultura, por si hay que cambiarle algo.
+
+medallon/medallon.glsl es la escultura del macho cabrío que va en el correo de bienvenida.
+lib/medallon.webp son 16 cuadros de 264x310, uno abajo del otro (uZoom 126, uCentro.y = 155/126 - 1.03):
+en el cuadro i, uGiro = 0.62 * sin(2*pi*i/16) y uOjos = 0, menos en los últimos cuatro: .35, 1, 1, .5.
+Si cambian esas medidas, hay que cambiarlas también en lib/medallon.ts.
+lib/medallon-letras.json son las mayúsculas de Cinzel Black como dibujos (licencia SIL OFL 1.1,
+Copyright 2020 The Cinzel Project Authors, https://github.com/NDISCOVER/Cinzel).

@@ -6,11 +6,11 @@ export const hayClave = () => Boolean(process.env.RESEND_API_KEY)
 type Respuesta = { ok: boolean; estado: number; datos: any }
 
 /** Una petición a la API de Resend. Nunca truena: si no hay red, regresa ok: false. */
-export async function resend(ruta: string, cuerpo?: object, metodo = cuerpo ? "POST" : "GET"): Promise<Respuesta> {
+export async function resend(ruta: string, cuerpo?: object, metodo = cuerpo ? "POST" : "GET", mas?: Record<string, string>): Promise<Respuesta> {
   try {
     const r = await fetch(`https://api.resend.com${ruta}`, {
       method: metodo,
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "User-Agent": "newsletter/1.0" },
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "User-Agent": "newsletter/1.0", ...mas },
       body: cuerpo && JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(8000),
     })

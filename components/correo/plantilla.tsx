@@ -33,8 +33,18 @@ const Fila = ({ children, style }: { children: ReactNode; style?: CSSProperties 
   </tr>
 )
 
-/** `sitio`: de dónde salen las imágenes. `baja`: link para darse de baja; en los Broadcasts de Resend es {{{RESEND_UNSUBSCRIBE_URL}}}. */
-export function Correo({ m, sitio = SITIO, baja }: { m: Mensaje; sitio?: string; baja?: string }) {
+/** El correo ya en HTML. */
+export async function pintar(m: Mensaje, opciones: Omit<Parameters<typeof Correo>[0], "m"> = {}) {
+  const { renderToStaticMarkup } = await import("react-dom/server") // Next no deja importarlo arriba
+  // React agrega precargas de imágenes; en un correo estorban
+  return "<!DOCTYPE html>" + renderToStaticMarkup(<Correo m={m} {...opciones} />).replace(/<link rel="preload"[^>]*>/g, "")
+}
+
+/**
+ * `sitio`: de dónde salen las imágenes. `baja`: link para darse de baja; en los Broadcasts de Resend es {{{RESEND_UNSUBSCRIBE_URL}}}.
+ * `medallon`: su imagen y el nombre que trae grabado; va en lugar de la foto y las lunas.
+ */
+export function Correo({ m, sitio = SITIO, baja, medallon }: { m: Mensaje; sitio?: string; baja?: string; medallon?: { src: string; nombre: string } }) {
   const titulo = m.letrero ? m.asunto : m.titulo
   const lista = m.lista.split("\n").map((l) => l.trim()).filter(Boolean)
   const gif = (nombre: string) => `${sitio}/correo/${nombre}.gif`
@@ -73,7 +83,7 @@ export function Correo({ m, sitio = SITIO, baja }: { m: Mensaje; sitio?: string;
               {/* encabezado del mensaje */}
               <Fila style={{ padding: "6px 10px 8px" }}>
                 <Tabla>
-                  {[["De:", "UNKO, desde el limbo digital"], ["Para:", "ti"], ["Asunto:", m.asunto]].map(([campo, valor]) => (
+                  {[["De:", "UNKO, desde el limbo digital"], ["Para:", medallon?.nombre || "ti"], ["Asunto:", m.asunto]].map(([campo, valor]) => (
                     <tr key={campo}>
                       <td align="left" width={62} style={{ padding: "1px 0", font: `bold 13px ${SISTEMA}`, color: "#000000" }}>{campo}</td>
                       <td align="left" style={{ padding: "1px 0", font: `13px ${SISTEMA}`, color: "#000000" }}>{valor}</td>
@@ -90,6 +100,9 @@ export function Correo({ m, sitio = SITIO, baja }: { m: Mensaje; sitio?: string;
                   <Fila style={{ padding: "22px 16px 14px", font: `bold 44px/1.05 ${TIMES}`, color: "#ff1a1a" }}>
                     {m.letrero ? <img src={gif(m.letrero)} alt={titulo} width={460} style={{ ...foto, maxWidth: 460, margin: "0 auto", color: "#ff1a1a", font: `bold 38px ${TIMES}` }} /> : titulo}
                   </Fila>
+                  {medallon ? (
+                    <Fila><img src={medallon.src} alt={`Medallón de oro con un macho cabrío. Dice ${medallon.nombre.toUpperCase() || "SIN NOMBRE"}.`} width={264} style={{ ...foto, maxWidth: 264, margin: "0 auto", color: "#d9a93a", font: `bold 20px ${TIMES}` }} /></Fila>
+                  ) : (
                   <Fila style={{ padding: "0 10px" }}>
                     <Tabla>
                       <tr>
@@ -101,6 +114,7 @@ export function Correo({ m, sitio = SITIO, baja }: { m: Mensaje; sitio?: string;
                       </tr>
                     </Tabla>
                   </Fila>
+                  )}
                   <Fila style={{ padding: "20px 24px 0", font: `bold 25px/1.25 ${TIMES}`, color: "#ffff00" }}>{m.frase}</Fila>
                   <Fila style={{ padding: "8px 24px 18px", font: `18px/1.4 ${TIMES}`, color: "#ffffff" }}>
                     {m.texto.split("\n").map((l, i) => <span key={i}>{i > 0 && <br />}{l}</span>)}
@@ -157,6 +171,7 @@ export function Correo({ m, sitio = SITIO, baja }: { m: Mensaje; sitio?: string;
                 Mejor visto en UNKO 98 a 800 × 600.
                 <br />
                 Te llegó este correo porque te suscribiste en unko.world.
+                {medallon && <> Te escribiremos poco: cuando haya merch, música nueva o algo cambie. Cada aviso trae su link para darte de baja.</>}
                 {baja && <> <a href={baja} style={{ color: "#0000ff" }}>Darme de baja</a></>}
               </Fila>
             </Tabla>
