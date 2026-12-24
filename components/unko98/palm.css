@@ -53,6 +53,18 @@
 .u98 .palm-pie { flex: none; padding: 6px 8px 8px; border-top: 1px solid #10106a; }
 .u98 button.palm-boton { min-width: 72px; min-height: 30px; padding: 0 14px; background: #f4f4ef; border: 1px solid #000; border-radius: 9px; box-shadow: none; font-weight: bold; }
 .u98 button.palm-boton:active { background: #10106a; color: #fff; }
+/* los juegos: lo que cierra va arriba, lejos de los pulgares. La bocina en la esquina, que es lo que se rozaría al buscar la pausa */
+.u98 .palm-juego { display: grid; grid-template: 44px minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.u98 .palm-juego > .palm-tab { align-self: stretch; max-width: none; padding: 0 10px; line-height: 44px; border-radius: 0; }
+.u98 .palm-juego > .contenido { grid-area: 2 / 1 / auto / span 2; }
+.u98 .palm-juego > .palm-pie { grid-area: 1 / 2; display: flex; gap: 4px; padding: 0 2px; border: 0; background: #10106a; }
+.u98 .palm-juego .palm-boton { height: 44px; border: 4px solid #10106a; border-radius: 13px; } /* el borde no se ve, pero también se toca */
+.u98 .palm-juego > .palm-pie .plano { width: 44px; display: grid; place-items: center; }
+.u98 .palm-juego > .palm-pie img { image-rendering: pixelated; filter: grayscale(1) brightness(1.8); }
+/* a media partida solo hay control y pausa (o la × del cuarto): de ahí se sale */
+.u98 .palm-juego:has(.juego.jugando) > .palm-pie * { visibility: hidden; }
+.u98 .palm-juego .juego button:is(.nc-pausa, .j-salir)::after { content: ""; position: absolute; inset: -12px; } /* se ven igual, pero perdonan más al dedo */
+.u98 .palm-juego .juego .nc-velo .j-opciones button:not(#j) { min-height: 48px; } /* "salir" tira la corrida: que no quede pegado a "seguir" */
 
 /* alertas de Palm */
 .u98 .palm-velo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 8px; background: rgb(0 0 0 / 0.25); }
@@ -103,7 +115,7 @@
 .u98 .palm-tarjeta .portal p:is(.gris, .rojo) { font-size: 13px; }
 .u98 .palm-tarjeta .portal :is(input[type="email"], form button, .link) { min-height: 36px; }
 
-/* control del juego: el área de Graffiti se vuelve trackpad, con dos botones físicos abajo */
+/* control del juego: el área de Graffiti se vuelve trackpad, con su botón físico abajo */
 .u98 .palm-repro[hidden] { display: none; }
 .u98 .palm .juego:not(#j) .j-mano { display: block; } /* también en el menú: ahí también se apunta */
 .u98 .palm-control { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -150,9 +162,8 @@
 .u98 .palm:has([data-pide="esquiva"]) .palm-cruz :is(.izq, .der),
 .u98 .palm:has([data-pide="salta"]) .palm-cruz .salta,
 .u98 .palm:has([data-pide="agacha"]) .palm-cruz .baja { background: #fff4b0; animation: nc-pide 0.6s steps(2) infinite; }
-.u98 .palm-clics { display: flex; gap: 5px; }
-.u98 .palm-clics button { flex: 1; height: 30px; display: grid; place-items: center; text-align: center; color: #cfd6cc; font: bold 14px/1 var(--pixel); border: 1px solid #8c9488; border-radius: 2px 2px 6px 6px; background: #1d201e; }
-.u98 .palm-clics button:active { background: #10106a; color: #fff; }
+.u98 button.palm-clic { height: 44px; display: grid; place-items: center; text-align: center; color: #cfd6cc; font: bold 14px/1 var(--pixel); border: 1px solid #8c9488; border-radius: 2px 2px 6px 6px; background: #1d201e; }
+.u98 button.palm-clic:active { background: #10106a; color: #fff; }
 
 /* acostado: la pantalla a la izquierda y el área de Graffiti de columna a la derecha */
 @media (orientation: landscape) {

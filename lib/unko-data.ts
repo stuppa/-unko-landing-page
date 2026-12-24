@@ -182,6 +182,17 @@ const TODOS: { app: AppId; etiqueta: string; nuevo?: boolean }[] = [
 ]
 export const ICONOS = TODOS.filter((i) => i.app !== "lanzamiento" || LANZAMIENTO.visible)
 
+// Orden en celular, donde salen de tres en tres: arriba lo que hay que ver luego luego, hasta abajo lo de adorno.
+export const ORDEN_PALM: AppId[] = [
+  "nocorras", "juego", "lanzamiento", "escucha",
+  "visuales", "secreto", "espejo",
+  "mundo", "manifiesto", "galeria",
+  "tienda", "apoya", "creadores",
+  "imagen", "luna", "about",
+  "papelera", "buscarecuerdos", "glosario",
+  "servidores",
+]
+
 // ── AVISOS DEL SISTEMA ─────────────────────────────────────────────
 export type Aviso = {
   titulo: string
