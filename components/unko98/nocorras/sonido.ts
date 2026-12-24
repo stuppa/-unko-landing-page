@@ -103,7 +103,7 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
       else tocar()
     },
     paso: (izq: boolean) => ruido(0.045, 0.1, izq ? 320 : 380, "lowpass"),
-    evento(e: Evento) {
+    evento(e: Evento, c: Corrida) {
       if (e.que === "luna") nota(LUNAS[Math.min(e.racha, LUNAS.length - 1)], 0.16, 0.075, "triangle", 0, true)
       if (e.que === "carril") ruido(0.09, 0.12, 1700)
       if (e.que === "salta") { sube(260, 620, 0.17, 0.09); ruido(0.14, 0.07, 1200) }
@@ -133,6 +133,18 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
       if (e.que === "atraviesa") { ruido(0.12, 0.2, 2400 + Math.random() * 2500); nota(1318.5, 0.1, 0.05, "square") }
       if (e.que === "conejo") [880, 1318.5, 1760].forEach((hz, i) => nota(hz, 0.18, 0.07, "square", i * 0.07, true))
       if (e.que === "salvada") { sube(1900, 500, 0.22, 0.1, "square"); ruido(0.25, 0.3, 1500) }
+      if (e.que === "aparato") {
+        audio.glitch(0.35)
+        if (e.cual === "tele" && !c.cerca) filtrar(2600, 480) // como radio mal sintonizado. La cinta mascada va en tick
+      }
+      if (e.que === "limpia" && !c.cerca) filtrar(20000, 10)
+      if (e.que === "susto") { // un grito corto, más quedo que un tropiezo, y la cinta brinca
+        ruido(0.3, 0.2, 2600)
+        audio.voz("a", 430)
+        audio.voz("i", 610)
+        sube(760, 1500, 0.24, 0.045, "sawtooth")
+        ritmo = 0.8
+      }
       if (e.que === "cien") nota(1760, 0.05, 0.03, "square")
       if (e.que === "atrapada") {
         audio.toque()
@@ -146,8 +158,9 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
       contar()
       quieto = !c || c.fin || !girando
       const antes = ritmo
-      ritmo += (quiere - ritmo) * Math.min(1, dt * (quiere ? 4 : 5))
-      if (Math.abs(quiere - ritmo) < 0.01) ritmo = quiere
+      const va = quiere && c && c.falla > 0 && c.cual === "cinta" ? 1 + Math.sin(c.hora * 9) * 0.3 : quiere // mascada: sube y baja de tono
+      ritmo += (va - ritmo) * Math.min(1, dt * (quiere ? 4 : 5))
+      if (Math.abs(va - ritmo) < 0.01) ritmo = va
       if (ritmo !== antes) {
         if (ritmo < 0.1 && !quiere) { parar(); audio.ambiente(0.9, 0.6) }
         else if (suena) suena.playbackRate.value = ritmo // al frenarse baja de tono, como una cinta

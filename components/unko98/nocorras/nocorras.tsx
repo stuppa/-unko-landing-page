@@ -79,9 +79,10 @@ export default function NoCorras() {
       if (c.espera !== antes.e) setEspera((antes.e = c.espera))
     }
     const evento = (e: Evento, c: Corrida) => {
-      partes.current?.s.evento(e)
+      partes.current?.s.evento(e, c)
       if (e.que === "pelo") decir(e.veces > 1 ? `por un pelo ×${e.veces}` : "por un pelo")
       if (e.que === "tropiezo") decir("¿unko?", "mama")
+      if (e.que === "aparato") decir(e.cual === "tele" ? "se fue la señal" : "se mascó la cinta")
       if (e.que === "llena") decir(c.meta > 45 ? "luna llena" : "no estoy rota, solo dispersa", "luna")
       if (e.que === "conejo") decir("el conejo viene contigo")
       if (e.que === "salvada") decir("ya no hay conejo")

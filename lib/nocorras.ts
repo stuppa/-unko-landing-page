@@ -17,15 +17,21 @@ const AGACHADA = 0.55
 const PELO = 0.27 // esquivar a menos de esto del golpe es "por un pelo"
 export const CERCA = 7 // segundos que mamá te sigue de cerca después de un tropiezo
 export const DISPERSA = 5.5
+export const VUELTA = 1800 // y otra vez el pasillo
+export const TUNEL = [1020, 1400] // el túnel rojo, en cada vuelta: ahí adentro hay quien se asoma
+const FALLA = 4 // segundos que queda echada a perder la imagen
 
 export type Gesto = "izq" | "der" | "salta" | "baja"
-export type Tipo = "platano" | "reloj" | "medallon" | "frasco"
+/** No duelen: si los tocas, echan a perder la imagen un rato. */
+export type Aparato = "tele" | "cinta"
+export type Tipo = "platano" | "reloj" | "medallon" | "frasco" | Aparato
 export type Estorbo = { id: number; tipo: Tipo; d: number; carril: number; cruzado: boolean; roto: boolean }
 export type Luna = { d: number; x: number; y: number; n: number }
 export type Evento =
   | { que: "luna"; racha: number }
   | { que: "pelo"; veces: number }
-  | { que: "carril" | "salta" | "cae" | "baja" | "tropiezo" | "salvada" | "atrapada" | "llena" | "solida" | "atraviesa" | "conejo" | "cien" }
+  | { que: "aparato"; cual: Aparato }
+  | { que: "carril" | "salta" | "cae" | "baja" | "tropiezo" | "salvada" | "atrapada" | "llena" | "solida" | "atraviesa" | "conejo" | "cien" | "limpia" | "susto" }
 
 const TIPOS: Record<string, Tipo> = { p: "platano", r: "reloj", m: "medallon", f: "frasco" }
 
@@ -60,6 +66,8 @@ export const velocidad = (d: number) => V0 + (VMAX - V0) * avance(d) + Math.min(
 export const vuelo = (d: number) => 0.64 - 0.13 * avance(d)
 /** Segundos entre una fila y la siguiente. */
 const respiro = (d: number) => 1.12 - 0.5 * avance(d)
+export const enTunel = (d: number) => d % VUELTA > TUNEL[0] && d % VUELTA < TUNEL[1]
+const esAparato = (t: Tipo): t is Aparato => t === "tele" || t === "cinta"
 
 type Leccion = { d: number; tipo: "esquiva" | "salta" | "agacha" }
 
@@ -99,11 +107,17 @@ export function crearCorrida(semilla = Math.floor(Math.random() * 2 ** 31), conL
     pelos: 0,
     tPelo: -9,
     ultimoPelo: -1,
+    // la imagen
+    falla: 0, // lo que le falta para limpiarse
+    cual: "tele" as Aparato, // quién la echó a perder
     // el pasillo
     estorbos: [] as Estorbo[],
     monedas: [] as Luna[],
     peluche: null as Luna | null,
     sigPeluche: 240,
+    sustos: [] as number[], // en qué metros
+    sigSusto: 0,
+    sigAparato: 300,
     hasta: 0, // última fila sembrada
     ruta: 0, // carril por el que van las lunas
     patron: -1,
@@ -125,17 +139,21 @@ export function crearCorrida(semilla = Math.floor(Math.random() * 2 ** 31), conL
 }
 
 // ── El pasillo ─────────────────────────────────────────────────────
-function ponerFila(c: Corrida, d: number, fila: string, conLunas: boolean) {
+function ponerFila(c: Corrida, d: number, fila: string, conLunas: boolean, conAparato = false) {
   const v = velocidad(d)
-  ;[...fila].forEach((k, i) => {
-    if (TIPOS[k]) c.estorbos.push({ id: ++c.ids, tipo: TIPOS[k], d, carril: i - 1, cruzado: false, roto: false })
-  })
+  const estorbo = (tipo: Tipo, d: number, carril: number) => c.estorbos.push({ id: ++c.ids, tipo, d, carril, cruzado: false, roto: false })
   // las lunas van por un carril donde sí se puede: también enseñan el camino
   const pasa = [-1, 0, 1].filter((k) => fila[k + 1] !== "f")
   const cerca = pasa.filter((k) => Math.abs(k - c.ruta) <= 1)
   const lista = cerca.length ? cerca : pasa
   const a = c.ruta
   const b = lista[Math.floor(c.azar() * lista.length)]
+  // el aparato va a medio camino, en el carril que las lunas dejan: quien las sigue no lo toca nunca
+  if (conAparato) {
+    const otros = a === b ? [-1, 0, 1].filter((k) => k !== b) : [a]
+    estorbo(c.azar() < 0.5 ? "tele" : "cinta", c.hasta + (d - c.hasta) * 0.55, otros[Math.floor(c.azar() * otros.length)])
+  }
+  ;[...fila].forEach((k, i) => TIPOS[k] && estorbo(TIPOS[k], d, i - 1))
   if (conLunas) {
     const desde = c.hasta + v * 0.36
     const k = fila[b + 1]
@@ -144,7 +162,7 @@ function ponerFila(c: Corrida, d: number, fila: string, conLunas: boolean) {
     const paso = v * 0.095 // en tiempo, no en metros: suenan siempre al mismo ritmo
     const hasta = d - v * (previo + 0.06)
     for (let z = desde; z < hasta; z += paso) {
-      const t = Math.min(1, Math.max(0, ((z - desde) / (hasta - desde) - 0.3) / 0.35))
+      const t = Math.min(1, Math.max(0, ((z - desde) / (hasta - desde) - (conAparato ? 0 : 0.3)) / 0.35))
       c.monedas.push({ d: z, x: (a + (b - a) * t * t * (3 - 2 * t)) * CARRIL, y: 0.62, n: 1 })
     }
     if (k === "p" || k === "r")
@@ -171,9 +189,21 @@ function sembrar(c: Corrida) {
     const alReves = c.azar() < 0.5
     // cada tantos patrones, un descanso: sin él la tensión deja de sentirse
     const descanso = ++c.seguidos % 6 === 0 ? 0.8 : 0
+    // en el túnel hay sustos y más aparatos, pero nunca los dos en el mismo hueco
+    const rojo = enTunel(c.hasta)
+    const susto = rojo && enTunel(c.hasta + 20) && c.hasta > c.sigSusto && c.azar() < 0.6
+    const aparato = !susto && c.hasta > c.sigAparato && c.azar() < (rojo ? 0.6 : 0.35)
+    if (aparato) c.sigAparato = c.hasta + (rojo ? 45 : 90)
     ;(salen[i].slice(1) as string[]).forEach((fila, n) => {
-      const hueco = n ? Math.max(0.56, respiro(c.hasta) * 0.82) : respiro(c.hasta) * 1.1 + descanso
-      ponerFila(c, c.hasta + velocidad(c.hasta) * hueco, alReves ? [...fila].reverse().join("") : fila, c.azar() < 0.72 || descanso > 0)
+      const v = velocidad(c.hasta)
+      let hueco = n ? Math.max(0.56, respiro(c.hasta) * 0.82) : respiro(c.hasta) * 1.1 + descanso
+      if (aparato && !n) hueco = Math.max(hueco, 1.15) // cabe brincarlo y todavía caer antes de la otra fila
+      if (susto && !n) { // se asoma en cuanto pasas una fila, y se va con más de medio segundo para ver la otra
+        hueco = Math.max(hueco, 1.35)
+        c.sustos.push(c.hasta + 1.5)
+        c.sigSusto = c.hasta + 90
+      }
+      ponerFila(c, c.hasta + v * hueco, alReves ? [...fila].reverse().join("") : fila, c.azar() < 0.72 || descanso > 0, aparato && !n)
     })
   }
 }
@@ -226,6 +256,7 @@ function choca(c: Corrida, e: Estorbo) {
   if (Math.abs(c.x - e.carril * CARRIL) > ROCE) return false
   if (e.tipo === "frasco") return true
   if (e.tipo === "medallon") return !(c.baja > 0 && c.y < 0.3)
+  if (esAparato(e.tipo)) return c.y < 0.7
   return c.y < SALTABLE
 }
 
@@ -237,7 +268,11 @@ function golpe(c: Corrida, e: Estorbo) {
     return
   }
   if (c.invul > 0) return
-  if (c.conejo) {
+  if (esAparato(e.tipo)) {
+    c.falla = FALLA
+    c.cual = e.tipo
+    c.eventos.push({ que: "aparato", cual: e.tipo })
+  } else if (c.conejo) {
     c.conejo = false
     c.invul = 1.2
     c.eventos.push({ que: "salvada" })
@@ -254,7 +289,7 @@ function golpe(c: Corrida, e: Estorbo) {
 
 /** ¿Lo esquivó en el último instante? */
 function porUnPelo(c: Corrida, e: Estorbo) {
-  if (c.dispersa > 0 || c.invul > 0 || e.roto || e.d === c.ultimoPelo) return false
+  if (c.dispersa > 0 || c.invul > 0 || e.roto || e.d === c.ultimoPelo || esAparato(e.tipo)) return false
   if (Math.abs(c.x - e.carril * CARRIL) > ROCE) return c.deCarril === e.carril && c.carril !== e.carril && c.hora - c.tCarril < PELO
   return c.hora - (e.tipo === "medallon" ? c.tBaja : c.tSalto) < PELO - 0.06
 }
@@ -267,7 +302,7 @@ function llenar(c: Corrida, n: number) {
   c.carga = 0
   c.meta += 9
   c.dispersa = DISPERSA
-  c.cerca = c.tropiezo = 0
+  c.cerca = c.tropiezo = c.falla = 0
   c.eventos.push({ que: "llena" })
 }
 
@@ -308,6 +343,11 @@ function unPaso(c: Corrida, dt: number) {
   c.tropiezo = Math.max(0, c.tropiezo - dt)
   c.invul = Math.max(0, c.invul - dt)
   c.cerca = Math.max(0, c.cerca - dt)
+  if (c.falla > 0 && !(c.falla = Math.max(0, c.falla - dt))) c.eventos.push({ que: "limpia" })
+  if (c.dist > c.sustos[0]) {
+    c.sustos.shift()
+    if (!c.cerca && !c.falla) c.eventos.push({ que: "susto" }) // con mamá atrás o la imagen echada a perder ya es bastante
+  }
   if (c.dispersa > 0) {
     c.dispersa = Math.max(0, c.dispersa - dt)
     if (!c.dispersa) { // un respiro para no cuajar adentro de algo

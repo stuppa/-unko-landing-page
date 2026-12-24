@@ -320,6 +320,7 @@ export function crearUnko(caras: Caras, cuerpo = -1) {
   ], 8, [0.03, 0.97]), matCara))
   cabeza.position.y = 1.24
   if (cuerpo === 1) cabeza.scale.y = 1.2
+  const ladeo = cuerpo === 1 ? 0.28 : 0 // en su dibujo trae la cabeza ladeada
 
   const torso = malla(anillos([
     [0.74, 0.17, 0.11], [0.84, 0.15, 0.1], [0.95, 0.125, 0.085], [1.08, 0.155, 0.11, 0.01], [1.18, 0.17, 0.09], [1.22, 0.07, 0.06],
@@ -353,15 +354,17 @@ export function crearUnko(caras: Caras, cuerpo = -1) {
   const g = grupo(cabeza, torso, cuello, cadera, I.brazo, D.brazo, I.muslo, D.muslo)
   if (falda) g.add(falda)
 
-  if (cuerpo === 1) { // cuatro piernas y los brazos hacia atrás
-    const E = lado(-1), F = lado(1)
-    for (const [l, s] of [[E, -1], [F, 1]] as const) {
+  // Forma Torcida: cuatro piernas y los brazos hacia atrás, pero asomados. En no_corras, cerrada, solo se ve su silueta: derecha y sin brazos parecía otra cosa
+  const atras = cuerpo === 1 ? [lado(-1), lado(1)] : []
+  if (cuerpo === 1) {
+    for (const [l, s] of [[atras[0], -1], [atras[1], 1]] as const) {
       l.muslo.position.z = -0.1
       l.muslo.rotation.set(0.1, 0, 0.05 * s)
       g.add(l.muslo)
     }
     for (const [l, s] of [[I, -1], [D, 1]] as const) {
-      l.brazo.rotation.set(0.7, 0, -0.1 * s)
+      l.brazo.rotation.set(0.6, 0, 0.7 * s)
+      l.antebrazo.rotation.x = 0.6
       l.muslo.rotation.z = 0.5 * s
       l.espinilla.rotation.z = -0.35 * s
       l.espinilla.rotation.y = Math.PI
@@ -380,7 +383,7 @@ export function crearUnko(caras: Caras, cuerpo = -1) {
   let parpadeo = 3
   const aux = new THREE.Object3D()
   const u = {
-    g, cabeza, torso, I, D, matCara,
+    g, cabeza, torso, I, D, atras, matCara,
     partes: {
       manos: [I.mano, D.mano] as THREE.Object3D[],
       cuerpo: [torso, cadera, I.brazo, D.brazo, I.muslo, D.muslo] as THREE.Object3D[],
@@ -393,7 +396,7 @@ export function crearUnko(caras: Caras, cuerpo = -1) {
     mirar: (p: THREE.Vector3 | null) => (mirada = p),
     /** Sentada abrazándose las piernas. */
     sentar() {
-      for (const l of [I, D]) {
+      for (const l of [I, D, ...atras]) {
         l.muslo.rotation.x = -2.05
         l.espinilla.rotation.x = 2.0
         l.brazo.rotation.set(-0.85, 0, 0)
@@ -423,7 +426,7 @@ export function crearUnko(caras: Caras, cuerpo = -1) {
         aux.lookAt(mirada)
         const y = THREE.MathUtils.euclideanModulo(aux.rotation.y - g.rotation.y + Math.PI, Math.PI * 2) - Math.PI
         cabeza.rotation.y += (THREE.MathUtils.clamp(y, -1, 1) - cabeza.rotation.y) * Math.min(1, dt * 5)
-      } else cabeza.rotation.z = Math.sin(hora * 0.6) * 0.04
+      } else cabeza.rotation.z = ladeo + Math.sin(hora * 0.6) * 0.04
       if (!abiertos || cuerpo > 0) return
       parpadeo -= dt
       if (parpadeo < 0) parpadeo = 1.5 + Math.random() * 4

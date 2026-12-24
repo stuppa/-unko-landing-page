@@ -107,7 +107,7 @@ export function mat(o: OpcionesMat = {}): Ps1 {
 // ── Acabado VHS ────────────────────────────────────────────────────
 const POST = /* glsl */ `
 uniform sampler2D uImg; uniform sampler2D uLetrero; uniform sampler2D uUI; uniform sampler2D uCara; uniform vec2 uRes; uniform vec2 uFuente; uniform float uHora;
-uniform float uGlitch; uniform float uNieve; uniform float uOjos; uniform float uLuz;
+uniform float uGlitch; uniform float uNieve; uniform float uSenal; uniform float uOjos; uniform float uLuz;
 varying vec2 vUv2;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 yiq(vec2 uv) {
@@ -164,7 +164,10 @@ void main() {
       ruido = mix(ruido, o, m * uOjos * smoothstep(0.02, 0.07, abs(e.x)));
     }
   }
-  c = mix(c, ruido * 0.85, max(uNieve, cabezas * 0.5));
+  // sin señal: poquita estática en todo y una franja que va subiendo
+  float franja = fract(vUv2.y - uHora * 0.35);
+  float senal = uSenal * (0.2 + 0.5 * smoothstep(0.0, 0.05, franja) * (1.0 - smoothstep(0.17, 0.22, franja)));
+  c = mix(c, ruido * 0.85, max(max(uNieve, senal), cabezas * 0.5));
 
   vec2 v = vUv2 - 0.5;
   c *= 1.0 - dot(v, v) * 0.9;
@@ -218,6 +221,11 @@ export const suave = (t: number) => t * t * (3 - 2 * t)
 const TONO: Record<string, number> = { UNKO: 290, "MAMÁ": 130, "MEDALLÓN": 85, "???": 250 }
 const SIN_ACENTO: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u" }
 
+const SIN_FX = {
+  glitch: 0, nieve: 0, ojos: 0, luz: 0, temblor: 0, manoRota: 0,
+  senal: 0, traba: 0, // estática y glitch que se quedan un rato, aparte de los golpes de arriba
+}
+
 export type Motor = ReturnType<typeof crearMotor>
 
 /** cuadros: por segundo. 20 como la consola; los juegos de reflejos piden más. */
@@ -240,7 +248,7 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
   texUI.magFilter = texUI.minFilter = THREE.NearestFilter // pixel limpio, como la letra de la consola
   texUI.generateMipmaps = false
   const rt = new THREE.WebGLRenderTarget(320, 240, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
-  const fx = { glitch: 0, nieve: 0, ojos: 0, luz: 0, temblor: 0, manoRota: 0 }
+  const fx = { ...SIN_FX }
   const post = new THREE.ShaderMaterial({
     vertexShader: "varying vec2 vUv2; void main() { vUv2 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: POST,
@@ -248,7 +256,7 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
     depthTest: false,
     uniforms: {
       uImg: { value: rt.texture }, uLetrero: { value: texLetrero }, uUI: { value: texUI }, uCara: { value: caraAbierta }, uRes: { value: new THREE.Vector2(320, 240) }, uFuente: { value: new THREE.Vector2(320, 240) },
-      uHora: { value: 0 }, uGlitch: { value: 0 }, uNieve: { value: 0 }, uOjos: { value: 0 }, uLuz: { value: 1 },
+      uHora: { value: 0 }, uGlitch: { value: 0 }, uNieve: { value: 0 }, uSenal: { value: 0 }, uOjos: { value: 0 }, uLuz: { value: 1 },
     },
   })
   const escenaPost = new THREE.Scene()
@@ -617,8 +625,9 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
 
     const u = post.uniforms
     u.uHora.value = calma < 1 ? Math.floor(hora * 2) / 2 : hora
-    u.uGlitch.value = fx.glitch * calma
+    u.uGlitch.value = Math.max(fx.glitch, fx.traba) * calma
     u.uNieve.value = fx.nieve
+    u.uSenal.value = fx.senal
     u.uOjos.value = fx.ojos
     u.uLuz.value = fx.luz
     render.setRenderTarget(rt)
@@ -685,7 +694,7 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
       tocando = responder = avanzar = null
       encima = foco = -1
       seleccion.visible = false
-      Object.assign(fx, { glitch: 0, nieve: 0, ojos: 0, luz: 0, temblor: 0, manoRota: 0 })
+      Object.assign(fx, SIN_FX)
       letreroActual = null
       pintar(UI_VACIA)
     },

@@ -1,7 +1,7 @@
 // El pasillo de no_corras.exe. Aquí solo se dibuja: lo que pasa lo decide lib/nocorras.ts.
 import * as THREE from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
-import { ALTURA, CARRIL, CERCA, VISTA, pasar, type Corrida, type Estorbo, type Evento, type Tipo } from "@/lib/nocorras"
+import { ALTURA, CARRIL, CERCA, TUNEL, VISTA, VUELTA, pasar, type Corrida, type Estorbo, type Evento, type Tipo } from "@/lib/nocorras"
 import {
   T, aTextura, afuera, bola, caja, cil, conejo, crearUnko, florOjo, frasco, grupo, malla, matorral, medallon, pintura, plano, platano, reloj,
   type Caras,
@@ -35,10 +35,9 @@ const ZONAS: Zona[] = [
   { desde: 200, nombre: "la sala", pared: T.tapizSala, piso: T.piso, techo: T.techo, foco: 0x88b0e0, frente: 0x7088a0, ambiente: 0x343c4c, niebla: 0x04060c, lejos: 38 },
   { desde: 420, nombre: "el baño", pared: T.celosia, piso: T.linoleo, techo: T.muro, foco: 0xa0e0a0, frente: 0x7c9078, ambiente: 0x343e36, niebla: 0x040a07, lejos: 38 },
   { desde: 680, nombre: "el prado", afuera: true, pared: T.ojos, piso: T.pasto, techo: T.techo, foco: 0x90c0d0, frente: 0x90b0b8, ambiente: 0x58727a, niebla: 0x123a44, lejos: 44 },
-  { desde: 1020, nombre: "por dentro", pared: T.cruda, piso: T.cruda, techo: T.cruda, foco: 0xff7058, frente: 0xa07060, ambiente: 0x4c2c2c, niebla: 0x120204, lejos: 36 },
-  { desde: 1400, nombre: "el último respaldo", pared: REJILLA, piso: REJILLA, techo: REJILLA, foco: 0x8080ff, frente: 0x9090c0, ambiente: 0x9090b0, niebla: 0x05040e, lejos: 46, mama: 0x5a50c0 },
+  { desde: TUNEL[0], nombre: "por dentro", pared: T.cruda, piso: T.cruda, techo: T.cruda, foco: 0xff7058, frente: 0xa07060, ambiente: 0x4c2c2c, niebla: 0x120204, lejos: 36 },
+  { desde: TUNEL[1], nombre: "el último respaldo", pared: REJILLA, piso: REJILLA, techo: REJILLA, foco: 0x8080ff, frente: 0x9090c0, ambiente: 0x9090b0, niebla: 0x05040e, lejos: 46, mama: 0x5a50c0 },
 ]
-const VUELTA = 1800 // y otra vez el pasillo
 const zonaDe = (d: number) => {
   const r = ((d % VUELTA) + VUELTA) % VUELTA
   return ZONAS.findLastIndex((z) => z.desde <= r)
@@ -206,7 +205,7 @@ function crearMarca(color: string) {
 // ── Lo que estorba ─────────────────────────────────────────────────
 const NIEVE = () => mat({ nieve: 2 })
 type Vista = { g: THREE.Object3D; tipo: Tipo; tick: (hora: number, ella: number) => void; mallas: [THREE.Mesh, THREE.Material | THREE.Material[]][]; de: number; vuela: number }
-const TIPOS: Tipo[] = ["platano", "reloj", "medallon", "frasco"]
+const TIPOS: Tipo[] = ["platano", "reloj", "medallon", "frasco", "tele", "cinta"]
 
 function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo"> {
   if (tipo === "platano") {
@@ -232,6 +231,24 @@ function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo
     const fase = Math.random() * 6
     return { g: grupo(pendulo), tick: (h) => (pendulo.rotation.z = Math.sin(h * 2.6 + fase) * 0.07) }
   }
+  if (tipo === "tele") { // sin señal
+    const gris = mat({ color: 0x4a4854 })
+    const antena = (s: number) => { const a = cil(0.012, 0.012, 0.42, 3, gris, 0.13 * s, 0.72, -0.05); a.rotation.z = -0.55 * s; return a }
+    const t = fundir(caja(0.74, 0.54, 0.44, gris, 0, 0.29, 0), malla(new THREE.PlaneGeometry(0.58, 0.42), NIEVE(), 0, 0.3, 0.23), antena(-1), antena(1))
+    t.scale.setScalar(1.25)
+    t.rotation.x = -0.25 // de espaldas al piso, para que la pantalla se vea desde arriba
+    return { g: grupo(t), tick: () => {} }
+  }
+  if (tipo === "cinta") { // un VHS parado, y su sombra de colores corridos
+    const v = fundir(
+      malla(new THREE.PlaneGeometry(0.86, 0.5), mat({ color: 0xff2050, propia: 1 }), -0.05, 0, -0.07), malla(new THREE.PlaneGeometry(0.86, 0.5), mat({ color: 0x20e0e0, propia: 1 }), 0.05, 0, -0.08),
+      caja(0.86, 0.5, 0.12, mat({ color: 0x23202a })), malla(new THREE.PlaneGeometry(0.74, 0.16), mat({ color: 0xe8e0c8, propia: 0.6 }), 0, 0.13, 0.065),
+      ...[-1, 1].map((s) => malla(new THREE.CircleGeometry(0.1, 7), mat({ color: 0xb8b4b0, propia: 0.6 }), 0.2 * s, -0.09, 0.065)),
+    )
+    v.scale.setScalar(1.2)
+    v.rotation.x = -0.35
+    return { g: grupo(v), tick: (h) => v.position.set(Math.sin(Math.floor(h * 12) * 12.9) * 0.045, 0.34, 0) }
+  }
   const f = frasco() // no hay por dónde: hay que rodearlo. El ojo te sigue
   const ojo = f.g.children[0]
   f.g.scale.set(2.1, 3.7, 2.1)
@@ -239,6 +256,19 @@ function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo
   ojo.scale.set(1.25, 1.25 * (2.1 / 3.7), 1.25)
   const x = grupo(f.g)
   return { g: x, tick: (_, ella) => ojo.rotation.set(0.15, THREE.MathUtils.clamp((ella - x.position.x) * 0.45, -0.7, 0.7), 0) }
+}
+
+// ── Quien se asoma en el túnel ─────────────────────────────────────
+/** Otro cuerpo de ella, de la cintura para arriba: lo demás sigue adentro de la pared. */
+function crearAsomado(caras: Caras, cuerpo: number) {
+  const u = crearUnko(caras, cuerpo)
+  for (const [l, s] of [[u.I, -1], [u.D, 1]] as const) { l.brazo.rotation.set(-1.5, 0, 0.5 * s); l.antebrazo.rotation.set(-0.4, 0, 0) }
+  const m = fundir(u.cabeza, u.torso, u.I.brazo, u.D.brazo)
+  m.position.y = -1.42 // gira desde la cara
+  for (const o of mallasDe(m)) (o.material as Ps1).uniforms.uPropia.value = 0.8
+  const g = grupo(m)
+  g.scale.setScalar(3.4)
+  return g
 }
 
 // ── Mamá ───────────────────────────────────────────────────────────
@@ -290,7 +320,8 @@ function crearElla(caras: Caras, n: number) {
   const eje = grupo(u.g) // se inclina desde los pies
   const g = grupo(eje)
   // cada cuerpo trae sus brazos y piernas a su manera: el movimiento se suma encima
-  const base = [u.I, u.D].map((l) => ({ muslo: l.muslo.rotation.clone(), brazo: l.brazo.rotation.clone(), rodilla: l.espinilla.rotation.x, codo: l.antebrazo.rotation.x }))
+  const lados = [u.I, u.D, ...u.atras]
+  const base = lados.map((l) => ({ muslo: l.muslo.rotation.clone(), brazo: l.brazo.rotation.clone(), rodilla: l.espinilla.rotation.x, codo: l.antebrazo.rotation.x }))
   const peluche = fundir(conejo())
   peluche.scale.setScalar(0.85)
   peluche.position.set(0, 0.82, -0.24)
@@ -306,11 +337,12 @@ function crearElla(caras: Caras, n: number) {
       p = { inclina: a(p.inclina, meta.inclina), alto: a(p.alto, meta.alto), muslo: dos(p.muslo, meta.muslo), rodilla: dos(p.rodilla, meta.rodilla), brazo: dos(p.brazo, meta.brazo), codo: a(p.codo, meta.codo), abre: a(p.abre, meta.abre) }
       eje.rotation.x = p.inclina
       u.g.position.y = p.alto
-      ;[u.I, u.D].forEach((l, i) => {
-        const s = i ? 1 : -1
-        l.muslo.rotation.x = base[i].muslo.x + p.muslo[i]
-        l.espinilla.rotation.x = base[i].rodilla + p.rodilla[i]
-        l.brazo.rotation.set(base[i].brazo.x + p.brazo[i], base[i].brazo.y, base[i].brazo.z + p.abre * s)
+      lados.forEach((l, i) => {
+        const s = i % 2 ? 1 : -1
+        const j = i < 2 ? i : 3 - i // las piernas de atrás van al revés que las de adelante
+        l.muslo.rotation.x = base[i].muslo.x + p.muslo[j]
+        l.espinilla.rotation.x = base[i].rodilla + p.rodilla[j]
+        l.brazo.rotation.set(base[i].brazo.x + p.brazo[j], base[i].brazo.y, base[i].brazo.z + p.abre * s)
         l.antebrazo.rotation.set(base[i].codo + p.codo, 0, 0)
       })
     },
@@ -394,7 +426,8 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
   const sombra = malla(new THREE.CircleGeometry(0.34, 8), mat({ color: 0x000000, opac: 0.5, propia: 1 }), 0, 0.03, 0)
   sombra.rotation.x = -Math.PI / 2
   const objetos = new THREE.Group()
-  const raiz = grupo(fuera, ...tramos.map((t) => t.g), ...portales.map((p) => p.g), marcas.record.g, marcas.reto.g, mama.g, chispas.im, monedas, pelucheSuelto, sombra, objetos)
+  const asomados = [1, 2, 3].map((n) => crearAsomado(caras, n))
+  const raiz = grupo(fuera, ...tramos.map((t) => t.g), ...portales.map((p) => p.g), marcas.record.g, marcas.reto.g, mama.g, chispas.im, monedas, pelucheSuelto, sombra, objetos, ...asomados)
 
   let ella = crearElla(caras, cuerpo)
   raiz.add(ella.g)
@@ -460,6 +493,7 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
   let ladeo = 0
   let dispersa = false
   let h = 0 // el reloj de aquí: se detiene con la pausa y con las lecciones
+  let susto: { g: THREE.Object3D; lado: number; desde: number } | null = null
   const camara = { x: 0, y: 2.95, fov: 62 }
   const curva = new THREE.Vector2()
   const o3 = new THREE.Object3D()
@@ -481,9 +515,16 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
     if (e.que === "salvada") { sacudida = 0.5; chispas.soltar(26, x, c.y + 0.9, 0, 7) }
     if (e.que === "conejo") chispas.soltar(16, x, c.y + 0.9, 0, 4)
     if (e.que === "atraviesa") { chispas.soltar(9, x, 0.9, -0.4, 7); golpeFov = Math.max(golpeFov, 3) }
+    if (e.que === "aparato") { g.fx.nieve = 0.4; void g.hacia("nieve", 0, 0.2); chispas.soltar(12, x, 0.5, -0.3, 5) }
+    if (e.que === "susto") {
+      sacudida = 0.6
+      g.fx.glitch = 0.3
+      void g.hacia("glitch", 0, 0.25)
+      susto = { g: asomados[Math.floor(Math.random() * asomados.length)], lado: -c.carril || (Math.random() < 0.5 ? -1 : 1), desde: h } // del otro lado: que no le tape su carril
+    }
     if (e.que === "llena") { golpeFov = 12; g.fx.nieve = 0.55; void g.hacia("nieve", 0, 0.35) }
     if (e.que === "solida") { g.fx.glitch = 0.4; void g.hacia("glitch", 0, 0.3) }
-    if (e.que === "atrapada") { modo = "alcanza"; t = 0; sacudida = 1.4; g.fx.glitch = 1 }
+    if (e.que === "atrapada") { modo = "alcanza"; t = 0; sacudida = 1.4; g.fx.glitch = 1; g.fx.senal = g.fx.traba = 0 }
     al.evento(e, c)
   }
 
@@ -543,6 +584,8 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
     for (const [id, v] of [...puestos]) guardar(id, v)
     monedas.count = 0
     pelucheSuelto.visible = false
+    for (const a of asomados) a.visible = false
+    susto = null
   }
 
   function cosas(hora: number, dt: number, c: Corrida) {
@@ -589,6 +632,15 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       pelucheSuelto.position.set(c.peluche.x, 0.42 + Math.sin(hora * 3) * 0.08, -(c.peluche.d - c.dist))
       pelucheSuelto.rotation.y = Math.sin(hora * 2) * 0.5
     }
+
+    if (!susto) return
+    // sale de golpe, corre junto a ella por adentro de la pared y se vuelve a hundir. No toca: nomás asusta
+    const k = (hora - susto.desde) / 0.7
+    const sale = Math.min(1, k * 7, (1 - k) * 4)
+    susto.g.visible = k < 1
+    susto.g.position.set(susto.lado * (3.6 - sale * 2.05), 1.9, -4.5 + k * 3.5)
+    susto.g.rotation.set(-0.12, susto.lado * -0.35, susto.lado * (0.5 + Math.sin(hora * 45) * 0.07))
+    if (k >= 1) susto = null
   }
 
   function correr(hora: number, dt: number, c: Corrida) {
@@ -628,6 +680,9 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
     sombra.visible = !esNieve
 
     cerca += ((c.cerca > 0 ? 0.35 + (0.65 * c.cerca) / CERCA : 0) - cerca) * Math.min(1, dt * (c.cerca > 0 ? 9 : 2.5))
+    const mala = Math.min(1, c.falla) // en el último segundo se va limpiando
+    g.fx.senal = c.cual === "tele" ? mala : 0
+    g.fx.traba = c.cual === "cinta" ? mala * 0.55 : 0
     for (const e of c.eventos.splice(0)) alEvento(e, c)
     if (modo === "corre") cosas(hora, dt, c)
     else vaciar() // que nada tape a mamá
@@ -832,7 +887,7 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       ella.g.rotation.z = 0
       u.g.position.set(0, 0, 0)
       u.g.rotation.y = 0.12
-      Object.assign(g.fx, { glitch: 0, nieve: 0.7 })
+      Object.assign(g.fx, { glitch: 0, nieve: 0.7, senal: 0, traba: 0 })
       void g.hacia("nieve", 0, 0.25)
     },
     pausar(si: boolean) {
