@@ -111,8 +111,11 @@ uniform float uGlitch; uniform float uNieve; uniform float uOjos; uniform float 
 varying vec2 vUv2;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 yiq(vec2 uv) {
+  vec3 c = texture2D(uImg, uv).rgb;
+  #ifdef LETRAS
   vec4 l = texture2D(uLetrero, uv);
-  vec3 c = mix(texture2D(uImg, uv).rgb, l.rgb, l.a);
+  c = mix(c, l.rgb, l.a);
+  #endif
   return mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312) * c; }
 void main() {
   vec2 uv = vUv2;
@@ -166,10 +169,12 @@ void main() {
   vec2 v = vUv2 - 0.5;
   c *= 1.0 - dot(v, v) * 0.9;
   c *= uLuz;
+  #ifdef LETRAS
   // los cuadros de texto los pone la consola encima de la imagen: van después de la cinta, nítidos y legibles
   vec4 u = texture2D(uUI, vUv2);
   vec3 t = vec3(texture2D(uUI, vUv2 + vec2(0.6 / uFuente.x, 0.0)).r, u.g, texture2D(uUI, vUv2 - vec2(0.6 / uFuente.x, 0.0)).b);
   c = mix(c, t * (0.96 + (h(gl_FragCoord.xy + k) - 0.5) * 0.08), u.a);
+  #endif
   gl_FragColor = vec4(c, 1.0);
 }`
 
@@ -239,6 +244,7 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
   const post = new THREE.ShaderMaterial({
     vertexShader: "varying vec2 vUv2; void main() { vUv2 = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
     fragmentShader: POST,
+    defines: cuadros > 30 ? {} : { LETRAS: 1 }, // los juegos de reflejos ponen sus letras en HTML: leerlas aquí es la mitad del trabajo
     depthTest: false,
     uniforms: {
       uImg: { value: rt.texture }, uLetrero: { value: texLetrero }, uUI: { value: texUI }, uCara: { value: caraAbierta }, uRes: { value: new THREE.Vector2(320, 240) }, uFuente: { value: new THREE.Vector2(320, 240) },
@@ -529,18 +535,18 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
   let alPrincipio = 0 // lo que tardaba cada cuadro antes de bajarle
   let decidido = false
   function medirRitmo(ahora: number) {
-    if (ultimoCuadro) { suma += Math.min(0.2, (ahora - ultimoCuadro) / 1000); contados++ } // un tirón suelto no cuenta
+    if (ultimoCuadro) { suma += Math.min(5 / cuadros, (ahora - ultimoCuadro) / 1000); contados++ } // un tirón suelto no cuenta
     ultimoCuadro = ahora
     if (contados < 45 || decidido) return
     const ritmo = suma / contados
     contados = suma = 0
     if (ritmo < 1.5 / cuadros) return
-    alPrincipio ||= ritmo
-    if (escala > 0.45) escala *= 0.8
+    // de un solo golpe y no poco a poco: cada cambio de tamaño es un tirón
+    if (escala === 1) { alPrincipio = ritmo; escala = 0.5 }
     else {
       decidido = true
-      // ni así mejoró: lo frena la pantalla (ahorro de batería), no el equipo. Se regresa la calidad
-      if (ritmo > alPrincipio * 0.9) escala = 1
+      if (ritmo < alPrincipio * 0.9) return
+      escala = 1 // ni así mejoró: lo frena la pantalla (ahorro de batería), no el equipo. Se regresa la calidad
     }
     ajustar()
   }
@@ -664,6 +670,15 @@ export function crearMotor(caja: HTMLElement, mano: HTMLElement, caraAbierta: TH
       audio.paso()
     },
     tocarPorNombre: tocar1,
+    /** Dibuja una vez la escena entera, hasta lo escondido: lo que tenga que subir a la tarjeta de video sube ahora y no a media partida. */
+    calentar() {
+      const ocultos: THREE.Object3D[] = []
+      actual?.raiz.traverse((o) => { if (!o.visible) { o.visible = true; ocultos.push(o) } })
+      render.setRenderTarget(rt)
+      render.render(mundo, camara)
+      render.setRenderTarget(null)
+      for (const o of ocultos) o.visible = false
+    },
     /** Deja todo como al inicio: lo que estuviera a medias se queda sin terminar y se recolecta. */
     reiniciar() {
       tareas.clear()

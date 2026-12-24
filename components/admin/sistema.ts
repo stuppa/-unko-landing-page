@@ -12,7 +12,7 @@ export type Datos = {
 }
 export type Borrador = { id: string; fecha: string; tipo: string; m: Mensaje }
 
-export type AppId = "redactar" | "vista" | "suscritos" | "enviados" | "borradores" | "estado" | "envio"
+export type AppId = "redactar" | "vista" | "suscritos" | "enviados" | "borradores" | "juegos" | "estado" | "envio"
 
 export const APPS: Record<AppId, { titulo: string; etiqueta: string; icono: string; w: number; h?: number }> = {
   redactar: { titulo: "Mensaje nuevo", etiqueta: "Escribir correo", icono: "sobre", w: 480, h: 700 },
@@ -20,6 +20,7 @@ export const APPS: Record<AppId, { titulo: string; etiqueta: string; icono: stri
   suscritos: { titulo: "Suscriptores", etiqueta: "Suscriptores", icono: "creators", w: 580, h: 430 },
   enviados: { titulo: "Enviados", etiqueta: "Enviados", icono: "megafono", w: 580, h: 380 },
   borradores: { titulo: "Borradores", etiqueta: "Borradores", icono: "txt", w: 500, h: 320 },
+  juegos: { titulo: "Juegos", etiqueta: "Juegos", icono: "juego", w: 430 },
   estado: { titulo: "Propiedades del sistema", etiqueta: "Estado", icono: "info", w: 430 },
   envio: { titulo: "Correo enviado", etiqueta: "", icono: "sobre", w: 660, h: 600 }, // se abre desde Enviados
 }

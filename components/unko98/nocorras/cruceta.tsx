@@ -7,7 +7,7 @@ import { brazo } from "./gestos"
 const TECLA = { izq: "ArrowLeft", der: "ArrowRight", salta: "ArrowUp", baja: "ArrowDown" }
 const CRUCE = 0.344 // a qué altura de la imagen se cruzan los brazos
 
-/** Los controles de no_corras en la Palm. Cada brazo manda la misma flecha que un teclado, en cuanto el dedo toca. */
+/** Los controles de no_corras y del mapa en la Palm. Cada brazo manda la misma flecha que un teclado, en cuanto el dedo toca. */
 export function Cruceta() {
   const cruz = useRef<HTMLDivElement>(null)
   const dedos = useRef(new Map<number, Gesto>())
@@ -21,7 +21,7 @@ export function Cruceta() {
     dedos.current.set(e.pointerId, g)
     setPisado(g)
     navigator.vibrate?.(8)
-    document.querySelector(".palm .nocorras")?.dispatchEvent(new KeyboardEvent("keydown", { key: TECLA[g], bubbles: true }))
+    document.querySelector(".palm :is(.nocorras, .mapa)")?.dispatchEvent(new KeyboardEvent("keydown", { key: TECLA[g], bubbles: true }))
   }
   function soltar(e: PointerEvent) {
     dedos.current.delete(e.pointerId)
@@ -38,7 +38,7 @@ export function Cruceta() {
     >
       <div className="palm-cruz" ref={cruz}>
         <div data-pisado={pisado}>
-          <img src="/icons/98/cruceta.png" alt="" draggable={false} />
+          <img src="/icons/98/cruceta.webp" alt="" draggable={false} />
           <i className="salta" /><i className="izq" /><i className="der" /><i className="baja" />
         </div>
       </div>

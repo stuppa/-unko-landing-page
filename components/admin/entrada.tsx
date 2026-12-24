@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react"
 import { Fondo } from "@/components/unko98/piezas"
-import { despertar, sonar } from "@/lib/sonido"
+import { sonar } from "@/lib/sonido"
 import { Codigo } from "./dialogos"
 import { pedir } from "./sistema"
 import "./admin.css"
@@ -29,7 +29,7 @@ export function Entrada() {
   }
 
   return (
-    <main className="u98 entrada" onPointerDownCapture={despertar} onKeyDownCapture={despertar}>
+    <main className="u98 entrada">
       <Fondo />
       <section className="window dialogo" ref={caja} aria-labelledby="titulo-entrada">
         <div className="title-bar"><h1 className="title-bar-text" id="titulo-entrada">Escribir contraseña de red</h1></div>

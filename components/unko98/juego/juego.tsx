@@ -1,5 +1,6 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { useSistema } from "../sistema"
 import { CAPITULOS, cargarCaras, fondoMenu, leerMemoria } from "./capitulos"
@@ -7,6 +8,7 @@ import type { Caras } from "./modelos"
 import { UI_VACIA, crearMotor, type Motor, type UI } from "./motor"
 import "./juego.css"
 
+const Mapa = dynamic(() => import("../mapa/mapa"), { ssr: false, loading: () => <div className="juego" /> })
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** El diálogo de copia de Windows 98, tal cual. La barra avanza a tirones y se atora en 87%. */
@@ -33,7 +35,15 @@ function Cargando({ archivo, pct }: { archivo: string; pct: number | null }) {
   )
 }
 
+/** El cuarto y, cuando ya se estrenó, lo que hay al salir de él. Solo uno de los dos está encendido a la vez. */
 export default function Juego() {
+  const { mapa } = useSistema()
+  const [afuera, setAfuera] = useState(false)
+  if (afuera && mapa) return <Mapa mundo={mapa} volver={() => setAfuera(false)} />
+  return <Cuarto alSalir={mapa && (() => setAfuera(true))} />
+}
+
+function Cuarto({ alSalir }: { alSalir: (() => void) | null }) {
   const { mudo } = useSistema()
   const caja = useRef<HTMLDivElement>(null)
   const mano = useRef<HTMLDivElement>(null)
@@ -88,7 +98,9 @@ export default function Juego() {
     setCarga(null)
     g.reiniciar()
     await CAPITULOS[i].jugar(g, caras.current)
-    if (partida.current === esta) salir() // al terminar, de vuelta al menú
+    if (partida.current !== esta) return
+    if (alSalir && i === CAPITULOS.length - 1) alSalir() // después del último ya no queda más que salir del cuarto
+    else salir() // al terminar, de vuelta al menú
   }
   function salir() {
     partida.current++
@@ -147,10 +159,11 @@ export default function Juego() {
           <h2 className="oculto">el cuarto de UNKO</h2>
           <div className="j-opciones">
             {CAPITULOS.map((c, i) => (
-              <button key={i} data-opcion disabled={i + 1 > cap} autoFocus={i + 1 === cap} onClick={() => void jugar(i)}>
+              <button key={i} data-opcion disabled={i + 1 > cap} autoFocus={!alSalir && i + 1 === cap} onClick={() => void jugar(i)}>
                 {i + 1 > cap ? "· · ·" : `${["I", "II", "III"][i]}. ${c.nombre}`}
               </button>
             ))}
+            {alSalir && <button data-opcion autoFocus onClick={alSalir}>salir del cuarto</button>}
           </div>
           <p className="j-osd" aria-hidden="true">PLAY ►</p>
         </div>

@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { TIPOS, type Mensaje } from "@/components/correo/mensaje"
 import { sonar } from "@/lib/sonido"
-import { AgregarSuscriptor, EnviarATodos, EnviarPrueba } from "./dialogos"
+import { AbrirMapa, AgregarSuscriptor, EnviarATodos, EnviarPrueba } from "./dialogos"
 import { fecha, pedir, useAdmin, type AppId } from "./sistema"
 
 const CUPO = 1000 // contactos del plan gratis de Resend
@@ -290,6 +290,50 @@ function Borradores() {
   )
 }
 
+function Juegos() {
+  const { mostrar, preguntar } = useAdmin()
+  const [r, setR] = useState<{ nombre?: string; texto?: string; abierto?: boolean; pendientes?: string[]; error?: string }>({})
+  const leer = () => pedir("juegos").then(setR)
+  useEffect(() => void leer(), [])
+  const abierto = r.abierto
+
+  async function esconder() {
+    if (!(await preguntar({ titulo: "Esconder", texto: "¿Esconderlo otra vez?\n\nQuien ya lo tenga abierto lo seguirá viendo hasta que recargue.", si: "Esconder", no: "Dejarlo abierto" }))) return
+    const q = await pedir("juegos", { abierto: false })
+    if (q.error) preguntar({ titulo: "Esconder", texto: q.error, icono: "error" })
+    leer()
+  }
+
+  return (
+    <>
+      <div className="juegos">
+        <img src="/icons/98/juego.png" alt="" width={48} height={48} />
+        <div>
+          <h3>{r.nombre ?? "Lo que sigue"}</h3>
+          <p>{r.texto}</p>
+        </div>
+      </div>
+      <p className={`hundido interruptor ${abierto ? "abierto" : ""}`} role="status">
+        {r.error ?? (abierto === undefined ? "Revisando…" : abierto ? "ABIERTO para todos (tarda hasta un minuto en verse)" : "OCULTO: solo tú lo puedes ver")}
+      </p>
+      {abierto === false && Boolean(r.pendientes?.length) && (
+        <fieldset>
+          <legend>Falta antes del estreno</legend>
+          <ul className="puntos">
+            {r.pendientes!.map((p) => <li key={p}><img src="/icons/98/aviso.png" alt="Pendiente:" width={20} height={20} /><span>{p}</span></li>)}
+          </ul>
+        </fieldset>
+      )}
+      <div className="botones">
+        <a className="boton" href="/admin/mapa" target="_blank" rel="noopener">Ver cómo queda</a>
+        {r.error && <button onClick={leer}>Revisar otra vez</button>}
+        {abierto === false && <button onClick={() => mostrar(<AbrirMapa alAbrir={leer} />)}>Abrir para todos…</button>}
+        {abierto && <button onClick={esconder}>Esconder…</button>}
+      </div>
+    </>
+  )
+}
+
 function Estado() {
   const { datos, activos, recargar } = useAdmin()
   const total = datos?.contactos?.length ?? 0
@@ -330,6 +374,7 @@ export const PROGRAMAS: Record<AppId, (id: string) => ReactNode> = {
   suscritos: () => <Suscritos />,
   enviados: () => <Enviados />,
   borradores: () => <Borradores />,
+  juegos: () => <Juegos />,
   estado: () => <Estado />,
   envio: (id) => <EnvioAbierto id={id} />,
 }

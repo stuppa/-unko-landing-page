@@ -33,16 +33,16 @@ export const Fondo = () => (
   <video className="fondo" src={VIDEO_FONDO} poster={FONDO_QUIETO} autoPlay muted loop playsInline aria-hidden="true" ref={arrancar} />
 )
 
+// uno solo: hacer otro en cada vuelta cuesta un cuadro entero, y con un juego abierto se siente
+const HORA = new Intl.DateTimeFormat("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })
+
 export function Reloj({ className = "reloj" }: { className?: string }) {
-  const [ahora, setAhora] = useState<number | null>(null)
+  const [texto, setTexto] = useState("--:--")
   useEffect(() => {
-    setAhora(Date.now())
-    const id = setInterval(() => setAhora(Date.now()), 1000)
+    const poner = () => setTexto(HORA.format(Date.now()))
+    poner()
+    const id = setInterval(poner, 1000)
     return () => clearInterval(id)
   }, [])
-  return (
-    <span className={className}>
-      {ahora === null ? "--:--" : new Date(ahora).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })}
-    </span>
-  )
+  return <span className={className}>{texto}</span>
 }

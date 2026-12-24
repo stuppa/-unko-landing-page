@@ -1,6 +1,4 @@
 #version 300 es
-// La escultura de la cruceta de no_corras (sombreador WebGL2, un triángulo a pantalla completa).
-// uZoom 91.5 da el sprite de public/icons/98/cruceta.png (210x221); 600 da cruceta.png de esta carpeta. uCentro = (0, -0.375).
 precision highp float;
 uniform vec2 uRes; uniform float uZoom; uniform vec2 uCentro; out vec4 sale;
 
@@ -73,7 +71,8 @@ vec2 cabeza(vec3 p) {
 
 const vec3 C = vec3(0., .035, .08); // desde aquí se escala la figura
 vec2 figura(vec3 p);
-vec2 cristo(vec3 p) { vec2 r = figura((p - C) / .87 + C); return vec2(r.x * .87, r.y); }
+const float TAM = .93;
+vec2 cristo(vec3 p) { vec2 r = figura((p - C) / TAM + C); return vec2(r.x * TAM, r.y); }
 vec2 figura(vec3 p) {
   if (caja(p - vec3(0., -.45, .2), vec3(1., .95, .3), .05) > .12) return vec2(caja(p - vec3(0., -.45, .2), vec3(1., .95, .3), .05), 1.);
   // el torso se va un poco de lado, en S
@@ -133,8 +132,8 @@ vec2 figura(vec3 p) {
   t += sin(ang * 46. + m.x * 10.) * .0075;
   t = smax(t, m.y - .085 + m.x * .16, .02);
   t = smin(t, length(m - vec3(.158, .035, .035)) - .034, .02);
-  float cola = cap(m, vec3(.170, .02, .03), vec3(.198, -.235, .010), .024, .040) + sin(m.x * 160.) * .006;
-  t = smin(t, smax(cola, abs(m.z - .012) - .030, .02), .02);
+  float cola = cap(m, vec3(.168, .02, .03), vec3(.186 + .012 * sin(m.y * 30.), -.185, .020), .020, .034) + sin((m.x + m.y * .12) * 150.) * .005;
+  t = smin(t, smax(smax(cola, abs(m.z - .014) - .030, .02), -m.y - .185 - (m.x - .18) * .9, .02), .02);
   r = u(r, vec2(t * .8, 3.));
 
   r = u(r, cabeza(p));
@@ -144,7 +143,21 @@ vec2 figura(vec3 p) {
   return u(r, vec2(cl, 5.));
 }
 
-vec2 mapa(vec3 p) { return u(vec2(cruz(p), 0.), cristo(p)); }
+float trazo(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0., 1.)); }
+float inri(vec2 p) { // letras de palo, alto 1
+  float d = 9.; const float H = .5;
+  vec2 q = p - vec2(-1.05, 0.); d = min(d, trazo(q, vec2(0., -H), vec2(0., H)));
+  q = p - vec2(-.62, 0.); d = min(d, min(trazo(q, vec2(-.02, -H), vec2(-.02, H)), min(trazo(q, vec2(-.02, H), vec2(.44, -H)), trazo(q, vec2(.44, -H), vec2(.44, H)))));
+  q = p - vec2(.26, 0.); d = min(d, min(trazo(q, vec2(-.02, -H), vec2(-.02, H)), min(trazo(q, vec2(.06, -.02), vec2(.36, -H)), max(abs(length((q - vec2(.10, .24)) * vec2(1., 1.)) - .26), -(q.x - .0)))));
+  d = min(d, min(trazo(q, vec2(-.02, .5), vec2(.10, .5)), trazo(q, vec2(-.02, -.02), vec2(.10, -.02))));
+  q = p - vec2(1.05, 0.); return min(d, trazo(q, vec2(0., -H), vec2(0., H)));
+}
+float letrero(vec3 p) {
+  vec3 q = p - vec3(0., .425, .095); q.xy = gira(q.xy, -.03);
+  float d = caja(q, vec3(.165, .058, .020), .010);
+  return d + .010 * (1. - smoothstep(.0, .012, inri(q.xy / .066) * .066 - .0045)); // letras hundidas
+}
+vec2 mapa(vec3 p) { vec2 r = u(vec2(cruz(p), 0.), cristo(p)); return p.y > .30 ? u(r, vec2(letrero(p), 6.)) : r; }
 vec3 normal(vec3 p) { vec2 e = vec2(.0009, 0.); return normalize(vec3(mapa(p + e.xyy).x - mapa(p - e.xyy).x, mapa(p + e.yxy).x - mapa(p - e.yxy).x, mapa(p + e.yyx).x - mapa(p - e.yyx).x)); }
 float sombra(vec3 p, vec3 l) { float r = 1., t = .012; for (int i = 0; i < 46; i++) { float h = mapa(p + l * t).x; r = min(r, 9. * h / t); t += clamp(h, .006, .05); if (r < .01 || t > 1.) break; } return clamp(r, 0., 1.); }
 float hueco(vec3 p, vec3 n) { float o = 0., k = 1.; for (int i = 1; i <= 5; i++) { float h = .012 * float(i * i) * .55; o += (h - mapa(p + n * h).x) * k; k *= .72; } return clamp(1. - 5.5 * o, 0., 1.); }
@@ -161,17 +174,18 @@ vec4 rayo(vec2 xy) {
   float rell = max(dot(n, normalize(vec3(.75, -.25, .45))), 0.);
   vec3 col;
   if (h.y < .5) { // plástico negro
-    vec3 base = vec3(.098, .106, .100);
+    vec3 base = vec3(.046, .050, .048);
     col = base * (.45 + 1.5 * dif * mix(.25, 1., s)) * mix(.35, 1., ao);
-    col += vec3(.62, .68, .62) * pow(max(dot(n, hv), 0.), 14.) * .26 * mix(.3, 1., s);
-    col += vec3(.45, .50, .46) * smoothstep(.10, .85, fil) * (n.y * .5 + .5) * .62;
+    col += vec3(.62, .68, .64) * pow(max(dot(n, hv), 0.), 16.) * .30 * mix(.3, 1., s);
+    col += vec3(.52, .58, .54) * smoothstep(.08, .80, fil) * (.18 + .82 * smoothstep(-.4, .9, dot(n.xy, vec2(-.45, .9)))) * .85;
   } else {
     float lu = .16 + .95 * dif * mix(.12, 1., s) + .20 * rell;
     lu *= mix(.22, 1., ao);
     vec3 osc = vec3(.085, .080, .060), med = vec3(.60, .575, .470), cla = vec3(.985, .965, .870);
-    if (h.y == 2.) { med *= .60; cla *= .74; }
+    if (h.y == 2.) { med = vec3(.255, .205, .150); cla = vec3(.60, .515, .390); osc *= .7; }
     if (h.y == 3.) { med *= 1.06; }
-    if (h.y == 4.) { med *= .50; cla *= .66; }
+    if (h.y == 4.) { med = vec3(.20, .165, .115); cla = vec3(.56, .48, .34); osc *= .6; }
+    if (h.y == 6.) { med *= .92; cla *= .95; float g = inri(gira(p.xy - vec2(0., .425), -.03) / .066) * .066; col = vec3(0.); med = mix(vec3(.10, .08, .06), med, smoothstep(.004, .010, g)); cla = mix(vec3(.18, .15, .11), cla, smoothstep(.004, .010, g)); }
     if (h.y == 5.) { med = vec3(.20); cla = vec3(.62); }
     col = lu < .5 ? mix(osc, med, lu * 2.) : mix(med, cla, min(1., (lu - .5) * 1.55));
     col += vec3(1., .97, .88) * esp * .34;
@@ -187,7 +201,7 @@ void main() {
   }
   c /= float(A * A);
   vec3 k = pow(c.rgb / max(c.a, .001), vec3(1. / 1.18));
-  if (uZoom < 200.) { // sprite: 15 bits con trama (menos en el plástico oscuro) y orilla dura
+  if (false) { // sprite: 15 bits con trama (menos en el plástico oscuro) y orilla dura
     ivec2 q = ivec2(gl_FragCoord.xy) & 3;
     float b = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.)[q.x + q.y * 4] / 16. + .03;
     float luz = dot(k, vec3(.3, .6, .1));

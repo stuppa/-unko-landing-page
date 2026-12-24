@@ -9,14 +9,17 @@ const TONOS = {
 export const sonido = { mudo: false }
 let ctx: AudioContext | undefined
 
-/** Los navegadores solo dejan sonar después de una interacción: se llama en la primera. */
-export function despertar() {
-  if (ctx?.state === "running") return
-  // al bloquear o salir del navegador queda "suspended" o "interrupted" (iOS), y resume() no siempre lo revive.
-  // Uno nuevo sí, porque esto corre dentro del toque. Los tonos no guardan nada en el viejo.
-  void ctx?.close().catch(() => {})
-  ctx = new AudioContext()
-}
+// Los navegadores solo dejan sonar después de una interacción. Con el dedo, el permiso llega al levantarlo y no al tocar:
+// un contexto creado al tocar nace callado, y hacer otro en cada toque cuesta 30 ms, que jugando se sienten.
+if (typeof window !== "undefined")
+  for (const ev of ["pointerdown", "touchend", "keydown"])
+    addEventListener(ev, (e) => {
+      if (!e.isTrusted || ctx?.state === "running" || (ev === "pointerdown" && (e as PointerEvent).pointerType !== "mouse")) return
+      // al bloquear o salir del navegador queda "suspended" o "interrupted" (iOS), y resume() no siempre lo revive.
+      // Uno nuevo sí, porque esto corre dentro del toque. Los tonos no guardan nada en el viejo.
+      void ctx?.close().catch(() => {})
+      ctx = new AudioContext()
+    }, true)
 
 export function sonar(cual: keyof typeof TONOS) {
   if (!ctx || sonido.mudo) return

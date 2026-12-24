@@ -119,11 +119,14 @@
     #262926;
 }
 .u98 .palm-trackpad:active { background-color: #2c302d; }
+/* el cuarto se juega apuntando; al salir al mapa, el trackpad se cambia por la cruceta */
+.u98 .palm-mapa, .u98 .palm:has(.mapa) .palm-control:not(.palm-cruceta) { display: none; }
+.u98 .palm:has(.mapa) .palm-mapa { flex: 1; min-width: 0; display: grid; }
 /* no_corras se juega con cruceta. Toda el área cuenta: el dedo no tiene que atinarle a la cruz */
 .u98 .palm-cruceta { container-type: size; display: grid; place-items: center; height: clamp(156px, 29dvh, 232px); touch-action: none; -webkit-touch-callout: none; }
 .u98 .palm-cruz { position: relative; width: min(100cqw, 91cqh, 210px); aspect-ratio: 210 / 221; }
 /* el hueco de la carcasa: se queda quieto y la cruz se mece adentro */
-.u98 .palm-cruz::before, .u98 .palm-cruz::after { content: ""; position: absolute; background: var(--luz, #0b0c0b); box-shadow: 0 0 14px var(--luz, transparent); }
+.u98 .palm-cruz::before, .u98 .palm-cruz::after { content: ""; position: absolute; border-radius: 8px; background: var(--luz, #0b0c0b); box-shadow: 0 0 14px var(--luz, transparent); }
 .u98 .palm-cruz::before { inset: -3px 35.5%; }
 .u98 .palm-cruz::after { inset: 20.5% -3px 51.5%; }
 /* y por ahí se cuela la luz: roja si mamá anda cerca, de luna si vas dispersa */
@@ -131,14 +134,14 @@
 .u98 .palm:has(.nc-cerca) .palm-cruz::before, .u98 .palm:has(.nc-cerca) .palm-cruz::after { animation: nc-late 0.84s ease-out infinite; }
 .u98 .palm:has(.nc-dispersa) .palm-cruz { --luz: #f0e6b8; }
 .u98 .palm-cruz > div { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.u98 .palm-cruz img { width: 100%; height: 100%; image-rendering: pixelated; }
+.u98 .palm-cruz img { width: 100%; height: 100%; }
 .u98 .palm-cruz [data-pisado="salta"] { transform: perspective(420px) rotateX(11deg); }
 .u98 .palm-cruz [data-pisado="baja"] { transform: perspective(420px) rotateX(-9deg); }
 .u98 .palm-cruz [data-pisado="izq"] { transform: perspective(420px) rotateY(-11deg); }
 .u98 .palm-cruz [data-pisado="der"] { transform: perspective(420px) rotateY(11deg); }
 /* las flechas impresas, que se encienden al pisarlas */
 .u98 .palm-cruz i { position: absolute; width: 13px; height: 11px; margin: -6px 0 0 -6px; background: #8c9488; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.u98 .palm-cruz .salta { left: 50%; top: 13%; }
+.u98 .palm-cruz .salta { left: 50%; top: 9.5%; }
 .u98 .palm-cruz .baja { left: 50%; top: 90%; rotate: 180deg; }
 .u98 .palm-cruz .izq { left: 9%; top: 34.4%; rotate: -90deg; }
 .u98 .palm-cruz .der { left: 91%; top: 34.4%; rotate: 90deg; }

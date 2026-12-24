@@ -189,6 +189,42 @@ export function EnviarATodos() {
   )
 }
 
+/** Estrenar el mapa: se ve al momento, así que pide el código igual que mandar a todos. */
+export function AbrirMapa({ alAbrir }: { alAbrir: () => void }) {
+  const { mostrar } = useAdmin()
+  const [error, setError] = useState("")
+  const [ocupado, setOcupado] = useState(false)
+  async function abrir(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    setOcupado(true)
+    const r = await pedir("juegos", { abierto: true, codigo: new FormData(form).get("codigo") })
+    sonar(r.abierto ? "abrir" : "error")
+    if (r.abierto) {
+      alAbrir()
+      return mostrar(null)
+    }
+    form.reset()
+    setOcupado(false)
+    setError(r.error ?? "Algo falló.")
+  }
+  return (
+    <Dialogo titulo="Abrir para todos" onCerrar={() => mostrar(null)}>
+      <form onSubmit={abrir}>
+        <ConIcono icono="juego">
+          <p>Todos los que entren a unko.world lo van a ver, <b>desde este momento</b>.</p>
+        </ConIcono>
+        <label className="campo codigo"><span>Código de tu celular:</span><Codigo autoFocus /></label>
+        {error && <p className="rojo" role="alert">{error}</p>}
+        <div className="botones">
+          <button disabled={ocupado}>{ocupado ? "Abriendo…" : "Abrir para todos"}</button>
+          <button type="button" onClick={() => mostrar(null)}>Cancelar</button>
+        </div>
+      </form>
+    </Dialogo>
+  )
+}
+
 export function AgregarSuscriptor() {
   const { mostrar, recargar } = useAdmin()
   const [error, setError] = useState("")

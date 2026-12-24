@@ -55,6 +55,14 @@
 .u98.admin .puntos a { text-decoration: underline; }
 .u98.admin .cuenta-bandeja { display: flex; align-items: center; gap: 4px; }
 
+/* ── Juegos ──────────────────────────────────────── */
+.u98.admin .juegos { display: flex; gap: 12px; align-items: center; }
+.u98.admin .juegos img { flex: none; image-rendering: pixelated; }
+.u98.admin .juegos h3 { margin: 0 0 4px; font: bold 15px/1.3 var(--pixel); }
+.u98.admin .juegos p { line-height: 1.4; }
+.u98.admin .interruptor { padding: 9px 10px; background: #06100b; color: #9aa89e; font-size: 15px; }
+.u98.admin .interruptor.abierto { color: #5ff09a; }
+
 /* ── Cuadros de diálogo ──────────────────────────── */
 .u98 dialog.cuadro { position: fixed; margin: auto; width: min(420px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); border: 0; color: #000; overflow: auto; }
 .u98 dialog.cuadro::backdrop { background: rgb(0 0 0 / 0.35); }
@@ -86,8 +94,8 @@
 .u98.admin .palm .herramientas button { flex: 1; width: auto; min-height: 48px; }
 .u98.admin .palm-forma > .contenido { overflow: hidden; }
 .u98.admin .palm-forma legend { background: #f4f4ef; }
-.u98.admin .palm-forma .estado ~ * { flex: none; }
-.u98.admin .palm-forma > .contenido:has(.estado) { gap: 14px; padding: 12px; overflow-y: auto; }
+.u98.admin .palm-forma :is(.estado, .juegos) ~ * { flex: none; }
+.u98.admin .palm-forma > .contenido:has(.estado, .juegos) { gap: 14px; padding: 12px; overflow-y: auto; }
 .u98.admin .palm-menu a { padding: 9px 10px; color: #000; text-decoration: none; }
 .u98.admin .palm-graffiti .pantalla { flex: 1; min-width: 0; min-height: 96px; justify-content: space-between; gap: 2px; text-align: left; color: #5ff09a; background: #06100b; }
 .u98.admin .palm-graffiti .pantalla .pista { white-space: nowrap; font-size: 17px; color: #37a868; }

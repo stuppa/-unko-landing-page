@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react"
+import type { Mundo } from "@/lib/mapa"
 import type { AppId, Aviso } from "@/lib/unko-data"
 
 /** Lo que recibe una ventana al abrirse; cada programa usa lo suyo. */
@@ -20,6 +21,8 @@ export type Sistema = {
   mudo: boolean
   /** hay un juego abierto (el_cuarto_de_unko.exe o no_corras.exe) */
   jugando: boolean
+  /** lo que hay al salir del cuarto; null mientras no se estrene (se abre desde /admin) */
+  mapa: Mundo | null
 }
 
 export const SistemaContext = createContext<Sistema | null>(null)

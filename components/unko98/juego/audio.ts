@@ -9,6 +9,12 @@ const ESCALA = [220, 246.9, 261.6, 329.6, 349.2, 440] // la menor incompleta, pa
 
 export function crearAudio() {
   const ctx = new AudioContext()
+  // Un teléfono deja sonar al levantar el dedo o con un clic, no al tocar (y la cruceta juega desde que se toca).
+  // Al volver de un bloqueo hay que pedírselo otra vez.
+  let pausado = false
+  const fin = new AbortController()
+  const despertar = () => void (pausado || ctx.state === "running" || ctx.resume())
+  for (const ev of ["touchend", "click"]) addEventListener(ev, despertar, { capture: true, signal: fin.signal })
   const salida = ctx.createGain()
   salida.connect(ctx.destination)
 
@@ -136,7 +142,7 @@ export function crearAudio() {
       nota(ESCALA[Math.floor(Math.random() * ESCALA.length)] * 2 * (0.985 + Math.random() * 0.02), 1.6, 0.022 * musica, "sine", 0, true)
     },
     mudo: (m: boolean) => salida.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.02),
-    pausa: (p: boolean) => void (p ? ctx.suspend() : ctx.resume()),
-    cerrar: () => void ctx.close(),
+    pausa: (p: boolean) => void ((pausado = p) ? ctx.suspend() : ctx.resume()),
+    cerrar() { fin.abort(); void ctx.close() },
   }
 }

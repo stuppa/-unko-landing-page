@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { TIPOS, Mensaje } from "@/components/correo/mensaje"
 import { Fondo, Reloj, esMovil, useMovil } from "@/components/unko98/piezas"
 import { Ventana } from "@/components/unko98/ventana"
-import { despertar, sonar, sonido } from "@/lib/sonido"
+import { sonar, sonido } from "@/lib/sonido"
 import { ConIcono, Dialogo } from "./dialogos"
 import { PalmAdmin } from "./palm"
 import { PROGRAMAS } from "./programas"
@@ -216,7 +216,7 @@ export function Admin() {
 
   return (
     <AdminContext.Provider value={sistema}>
-      <main className="u98 admin" onPointerDownCapture={() => { despertar(); sonar("clic") }} onKeyDownCapture={despertar}>
+      <main className="u98 admin" onPointerDownCapture={() => sonar("clic")}>
         <h1 className="oculto">UNKO 98, webmaster</h1>
         <Fondo />
         {movil ? (

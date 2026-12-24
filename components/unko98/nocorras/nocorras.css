@@ -3,9 +3,11 @@
 
 /* ── mientras corre ── */
 .u98 .nc-hud { position: absolute; inset: 0; z-index: 3; pointer-events: none; color: #f2ede2; text-shadow: 2px 2px #000; }
-.u98 .nc-metros { position: absolute; left: 14px; top: 8px; font-size: 24px; line-height: 1; }
+/* medida fija y contain: el número cambia en cada metro, y así solo se acomoda su cajita y no la página */
+.u98 :is(.nc-metros, .nc-lunas) { position: absolute; width: 45%; contain: layout size; line-height: 1; }
+.u98 .nc-metros { left: 14px; top: 8px; height: 60px; font-size: 24px; }
 .u98 .nocorras .nc-metros b { font-size: clamp(34px, 11cqmin, 58px); font-weight: normal; }
-.u98 .nc-lunas { position: absolute; right: 50px; top: 9px; display: flex; align-items: center; gap: 8px; font-size: 26px; line-height: 1; }
+.u98 .nc-lunas { right: 50px; top: 9px; height: clamp(34px, 10cqmin, 52px); display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 26px; }
 .u98 .nc-lunas svg { width: clamp(34px, 10cqmin, 52px); overflow: visible; }
 .u98 .nc-lunas circle { fill: #14121c; stroke: #8a8698; stroke-width: 1.5; }
 .u98 .nc-lunas path { fill: #f0e6b8; }

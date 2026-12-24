@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   APAGADO, AVISOS, GLOBO, ICONOS, LANZAMIENTO, SUSURROS, VENTANAS, type AppId, type Aviso,
 } from "@/lib/unko-data"
+import type { Mundo } from "@/lib/mapa"
 import { leerReto } from "@/lib/nocorras"
-import { despertar, sonar, sonido } from "@/lib/sonido"
+import { sonar, sonido } from "@/lib/sonido"
 import { Palm } from "./palm"
 import { Fondo, Reloj, esMovil, useMovil } from "./piezas"
 import { PROGRAMAS } from "./programas"
@@ -59,10 +60,10 @@ function inicio(movil: boolean): Abierta[] {
 type Falla = { app: AppId; susurro: string }
 
 /** Cada tanto UNKO se asoma: un ícono cambia de nombre un instante. */
-function useFallas() {
+function useFallas(tapados: boolean) {
   const [falla, setFalla] = useState<Falla | null>(null)
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (tapados || matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let id: ReturnType<typeof setTimeout>
     const esperar = () => {
       id = setTimeout(() => {
@@ -77,12 +78,12 @@ function useFallas() {
       }, 7000 + azar(9000))
     }
     esperar()
-    return () => clearTimeout(id)
-  }, [])
+    return () => { clearTimeout(id); setFalla(null) }
+  }, [tapados])
   return falla
 }
 
-export function Escritorio() {
+export function Escritorio({ mapa }: { mapa: Mundo | null }) {
   const [ventanas, setVentanas] = useState<Abierta[]>([])
   const [elegido, setElegido] = useState<AppId | null>(null)
   const [menu, setMenu] = useState(false)
@@ -92,8 +93,10 @@ export function Escritorio() {
   const z = useRef(10)
   const avisos = useRef(0)
   const menuRef = useRef<HTMLDivElement>(null)
-  const falla = useFallas()
   const movil = useMovil() // la Palm: palm.tsx
+  const jugando = ventanas.some((v) => v.app === "juego" || v.app === "nocorras")
+  const soloJuego = movil && jugando // en la Palm el juego tapa los íconos, y ahí cada cuadro cuenta
+  const falla = useFallas(soloJuego)
   const alternarMudo = () => {
     sonido.mudo = !mudo
     setMudo(!mudo)
@@ -131,8 +134,7 @@ export function Escritorio() {
     [abrir],
   )
 
-  const jugando = ventanas.some((v) => v.app === "juego" || v.app === "nocorras")
-  const sistema = useMemo(() => ({ abrir, cerrar, avisar, mudo, jugando }), [abrir, cerrar, avisar, mudo, jugando])
+  const sistema = useMemo(() => ({ abrir, cerrar, avisar, mudo, jugando, mapa }), [abrir, cerrar, avisar, mudo, jugando, mapa])
 
   const cambiar = (clave: string, cambio: Partial<Abierta>) =>
     setVentanas((vs) => vs.map((v) => (v.clave === clave ? { ...v, ...cambio } : v)))
@@ -177,11 +179,7 @@ export function Escritorio() {
     <SistemaContext.Provider value={sistema}>
       <main
         className="u98"
-        onPointerDownCapture={() => {
-          despertar()
-          sonar("clic")
-        }}
-        onKeyDownCapture={despertar}
+        onPointerDownCapture={(e) => (e.target as Element).closest(".palm-cruceta") || sonar("clic")} // la cruceta suena a juego, no a sistema
       >
         <h1 className="oculto">UNKO.WORLD</h1>
         <Fondo />
@@ -330,7 +328,8 @@ export function Escritorio() {
           </button>
         )}
 
-        <div className="grano" aria-hidden="true" />
+        {/* el grano se mezcla con todo lo de abajo en cada cuadro: a un teléfono le pesa más que el juego, que ya trae el suyo */}
+        {!soloJuego && <div className="grano" aria-hidden="true" />}
         <div className="vhs" aria-hidden="true" />
       </main>
     </SistemaContext.Provider>

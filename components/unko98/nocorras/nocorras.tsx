@@ -66,8 +66,9 @@ export default function NoCorras() {
     let antes = { m: -1, l: -1, f: -1, e: null as Corrida["espera"] }
     const cuadro = (c: Corrida) => {
       const n = Math.floor(c.dist)
-      if (n !== antes.m && metros.current) metros.current.textContent = String((antes.m = n))
-      if (c.lunas !== antes.l && cuenta.current) cuenta.current.textContent = String((antes.l = c.lunas))
+      // se cambia la letra que ya está, no se pone otra: cada nodo nuevo hace que se revisen todos los :has() de la Palm
+      if (n !== antes.m && metros.current) metros.current.firstChild!.nodeValue = String((antes.m = n))
+      if (c.lunas !== antes.l && cuenta.current) cuenta.current.firstChild!.nodeValue = String((antes.l = c.lunas))
       const f = Math.round((c.dispersa > 0 ? c.dispersa / DISPERSA : c.carga / c.meta) * 100) / 100
       if (f !== antes.f) luz.current?.setAttribute("d", faseLunar((antes.f = f)))
       const h = hud.current

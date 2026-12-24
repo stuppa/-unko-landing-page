@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { AVISOS, ICONOS, VENTANAS, type AppId } from "@/lib/unko-data"
 import { Cruceta } from "./nocorras/cruceta"
+import { Reloj } from "./piezas"
 import { PROGRAMAS } from "./programas"
 import { Reproductor } from "./reproductor"
 import { useSistema, type Datos } from "./sistema"
@@ -17,17 +18,6 @@ type Falla = { app: AppId; susurro: string } | null
 const icono = (app: AppId) => `/icons/98/${VENTANAS[app].icono}.png`
 // el reproductor ya vive abajo: no se abre como app
 const LANZADOR = ICONOS.filter((i) => i.app !== "reproductor")
-
-function Hora() {
-  const [texto, setTexto] = useState("--:--")
-  useEffect(() => {
-    const poner = () => setTexto(new Date().toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true }))
-    poner()
-    const id = setInterval(poner, 15000)
-    return () => clearInterval(id)
-  }, [])
-  return <span className="palm-hora">{texto}</span>
-}
 
 /** Una app a pantalla completa, como los formularios de Palm OS. Toma el foco solo al abrirse. */
 function Forma({ v, titulo, onListo }: { v: Abierta; titulo: string; onListo: () => void }) {
@@ -146,10 +136,20 @@ export function Palm({ ventanas, falla, alternarMudo, apagar }: {
   const aviso = ventanas.filter((v) => v.app === "aviso").at(-1)
   const titulo = (v: Abierta) => v.datos.titulo ?? VENTANAS[v.app].titulo
 
+  // una app abierta tapa el video del fondo: seguir pasándolo le cuesta al teléfono más que el juego
+  const tapado = !!forma
+  useEffect(() => {
+    const v = document.querySelector<HTMLVideoElement>(".fondo")
+    if (!v || !tapado) return
+    v.hidden = true
+    v.pause()
+    return () => { v.hidden = false; v.play().catch(() => {}) }
+  }, [tapado])
+
   return (
     <div className="palm">
       <header className="palm-barra">
-        <Hora />
+        <Reloj className="palm-hora" />
         <span className="palm-pila" aria-hidden="true"><i /></span>
         <span className="palm-categoria" aria-hidden="true">▾ UNKO</span>
       </header>
@@ -205,7 +205,7 @@ export function Palm({ ventanas, falla, alternarMudo, apagar }: {
             <img src="/icons/98/inicio.png" alt="" width={26} height={26} />
           </button>
         </div>
-        {forma?.app === "juego" && <Control />}
+        {forma?.app === "juego" && <><Control /><div className="palm-mapa"><Cruceta /></div></>}
         {forma?.app === "nocorras" && <Cruceta />}
         {/* escondido, no desmontado: la canción se queda donde iba */}
         <div className="palm-repro" hidden={forma?.app === "juego" || forma?.app === "nocorras"}>

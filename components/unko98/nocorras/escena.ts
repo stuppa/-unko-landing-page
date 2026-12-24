@@ -1,5 +1,6 @@
 // El pasillo de no_corras.exe. Aquí solo se dibuja: lo que pasa lo decide lib/nocorras.ts.
 import * as THREE from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { ALTURA, CARRIL, CERCA, VISTA, pasar, type Corrida, type Estorbo, type Evento, type Tipo } from "@/lib/nocorras"
 import {
   T, aTextura, afuera, bola, caja, cil, conejo, crearUnko, florOjo, frasco, grupo, malla, matorral, medallon, pintura, plano, platano, reloj,
@@ -43,6 +44,36 @@ const zonaDe = (d: number) => {
   return ZONAS.findLastIndex((z) => z.desde <= r)
 }
 
+// ── Que la tarjeta de video trabaje poco ───────────────────────────
+/** Junta en una sola malla lo que se ve igual: un dibujo en vez de uno por pieza. Lo que se mueva por su cuenta, aparte. */
+function fundir(...piezas: THREE.Object3D[]) {
+  const g = grupo(...piezas)
+  g.updateMatrixWorld(true)
+  const iguales = new Map<string, { m: Ps1; formas: THREE.BufferGeometry[] }>()
+  g.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    const m = o.material as Ps1
+    const f = (o.geometry as THREE.BufferGeometry).clone()
+    if (!f.index) f.setIndex([...Array(f.attributes.position.count).keys()])
+    f.attributes.position.applyMatrix4(o.matrixWorld)
+    f.attributes.normal.transformDirection(o.matrixWorld) // como lo hace el shader: sin corregir las escalas disparejas
+    const k = m.side + Object.values(m.uniforms).map((u) => u.value?.uuid ?? JSON.stringify(u.value)).join()
+    if (!iguales.has(k)) iguales.set(k, { m, formas: [] })
+    iguales.get(k)!.formas.push(f)
+  })
+  return grupo(...[...iguales.values()].map(({ m, formas }) => Object.assign(malla(mergeGeometries(formas), m), { matrixAutoUpdate: false })))
+}
+const mallasDe = (g: THREE.Object3D) => {
+  const lista: THREE.Mesh[] = []
+  g.traverse((o) => { if (o instanceof THREE.Mesh) lista.push(o) })
+  return lista
+}
+/** Dos cosas hechas igual comparten forma y material: a la tarjeta de video solo sube la primera. */
+function compartir(g: THREE.Object3D, molde: THREE.Object3D) {
+  const de = mallasDe(molde)
+  mallasDe(g).forEach((m, i) => { m.geometry = de[i].geometry; m.material = de[i].material })
+}
+
 /** Azar fijo por tramo: el mismo tramo siempre se viste igual. */
 const suerte = (i: number, k: number) => {
   const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453
@@ -61,9 +92,9 @@ function crearTramo(caras: Caras, mats: { pared: Ps1; piso: Ps1; techo: Ps1 }[])
     m.rotation.y = (-Math.PI / 2) * s
     return m
   }
-  const izq = muro(-1), der = muro(1)
+  const paredes = fundir(muro(-1), muro(1)).children[0] as THREE.Mesh
   const oscuro = mat({ color: 0x14100f })
-  const zoclos = grupo(...[-1, 1].map((s) => caja(0.04, 0.14, LARGO, oscuro, (ANCHO / 2 - 0.02) * s, 0.07, 0)))
+  const zoclos = fundir(...[-1, 1].map((s) => caja(0.04, 0.14, LARGO, oscuro, (ANCHO / 2 - 0.02) * s, 0.07, 0)))
   const foco = grupo(cil(0.05, 0.05, 0.08, 5, oscuro, 0, ALTO - 0.04, 0), bola(0.09, mat({ color: 0xfff0c0, propia: 1 }), 0, ALTO - 0.14, 0))
 
   // lo que cuelga de las paredes. El lado y el lugar cambian con cada tramo
@@ -87,8 +118,8 @@ function crearTramo(caras: Caras, mats: { pared: Ps1; piso: Ps1; techo: Ps1 }[])
     caja(1.2, 0.07, 0.07, marco, 0, 0.62, 0), caja(1.2, 0.07, 0.07, marco, 0, -0.62, 0), caja(0.07, 1.25, 0.07, marco, -0.58, 0, 0), caja(0.07, 1.25, 0.07, marco, 0.58, 0, 0), caja(0.04, 1.2, 0.05, marco))
   vidrio.position.set(0.03, 1.65, 0)
   vidrio.rotation.y = Math.PI / 2
-  const adornos = [puerta, abierta, fotos, letras, grupo(vidrio)].map((a) => grupo(a))
-  const casa = grupo(piso, techo, izq, der, zoclos, foco, ...adornos)
+  const adornos = [puerta, abierta, fotos, letras, vidrio].map((a) => fundir(a))
+  const casa = grupo(piso, techo, paredes, zoclos, foco, ...adornos)
 
   // el prado: llano, con flores que no se marchitan
   const pasto = plano(44, LARGO, mat({ map: T.pasto() }), 26, 5, 10)
@@ -100,13 +131,19 @@ function crearTramo(caras: Caras, mats: { pared: Ps1; piso: Ps1; techo: Ps1 }[])
     const x = cerca + Math.random() ** 1.6 * (lejos - cerca)
     return [Math.random() < 0.5 ? -x : x, (Math.random() - 0.5) * LARGO]
   }
-  const flores = [[0xd8b428, 1.5], [0xc8586a, 1.05], [0xb8b8d8, 1.9]].map(([color, alto]) => florOjo(color, alto))
-  const prado = grupo(pasto, vereda, matorral(T.matas(), 70, 0.55, 0.5, lado(2, 13)), matorral(T.florecita("#c8c8e8"), 26, 0.24, 0.5, lado(2, 9)),
+  const flores = [[0xd8b428, 1.5], [0xc8586a, 1.05], [0xb8b8d8, 1.9]].map(([color, alto]) => {
+    const f = florOjo(color, alto)
+    f.g.add(fundir(...f.g.children.slice(1))) // tallo y hoja
+    f.cabeza.add(fundir(...f.cabeza.children)) // la cabeza voltea aparte
+    return f
+  })
+  const plantas = grupo(vereda, matorral(T.matas(), 70, 0.55, 0.5, lado(2, 13)), matorral(T.florecita("#c8c8e8"), 26, 0.24, 0.5, lado(2, 9)),
     matorral(T.florecita("#8a6ac0"), 22, 0.24, 0.44, lado(2, 9)), ...flores.map((f) => f.g))
+  const prado = grupo(pasto, plantas)
 
   const g = grupo(casa, prado)
   return {
-    g, flores, i: NaN,
+    g, prado, plantas, flores, i: NaN,
     vestir(i: number) {
       this.i = i
       const n = zonaDe(i * LARGO + LARGO / 2)
@@ -115,7 +152,7 @@ function crearTramo(caras: Caras, mats: { pared: Ps1; piso: Ps1; techo: Ps1 }[])
       prado.visible = !!z.afuera
       piso.material = mats[n].piso
       techo.material = mats[n].techo
-      izq.material = der.material = mats[n].pared
+      paredes.material = mats[n].pared
       zoclos.visible = n < 3
       // en la casa hay de todo; más adentro ya solo quedan las puertas abiertas
       adornos.forEach((a, k) => {
@@ -136,8 +173,8 @@ function crearTramo(caras: Caras, mats: { pared: Ps1; piso: Ps1; techo: Ps1 }[])
 function crearPortal() {
   const madera = mat({ map: T.madera(), propia: 0.25 })
   const fachada = mat({ color: 0x1a1512 })
-  const jambas = grupo(caja(0.22, ALTO, 0.3, madera, -ANCHO / 2, ALTO / 2, 0), caja(0.22, ALTO, 0.3, madera, ANCHO / 2, ALTO / 2, 0), caja(ANCHO + 0.22, 0.24, 0.3, madera, 0, ALTO - 0.05, 0))
-  const muros = grupo(caja(4, 4.4, 0.2, fachada, -ANCHO / 2 - 2, 2.2, 0), caja(4, 4.4, 0.2, fachada, ANCHO / 2 + 2, 2.2, 0), caja(ANCHO + 8, 1.6, 0.2, fachada, 0, ALTO + 0.8, 0))
+  const jambas = fundir(caja(0.22, ALTO, 0.3, madera, -ANCHO / 2, ALTO / 2, 0), caja(0.22, ALTO, 0.3, madera, ANCHO / 2, ALTO / 2, 0), caja(ANCHO + 0.22, 0.24, 0.3, madera, 0, ALTO - 0.05, 0))
+  const muros = fundir(caja(4, 4.4, 0.2, fachada, -ANCHO / 2 - 2, 2.2, 0), caja(4, 4.4, 0.2, fachada, ANCHO / 2 + 2, 2.2, 0), caja(ANCHO + 8, 1.6, 0.2, fachada, 0, ALTO + 0.8, 0))
   return { g: grupo(jambas, muros), muros }
 }
 
@@ -169,10 +206,11 @@ function crearMarca(color: string) {
 // ── Lo que estorba ─────────────────────────────────────────────────
 const NIEVE = () => mat({ nieve: 2 })
 type Vista = { g: THREE.Object3D; tipo: Tipo; tick: (hora: number, ella: number) => void; mallas: [THREE.Mesh, THREE.Material | THREE.Material[]][]; de: number; vuela: number }
+const TIPOS: Tipo[] = ["platano", "reloj", "medallon", "frasco"]
 
 function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo"> {
   if (tipo === "platano") {
-    const p = platano().g
+    const p = fundir(platano().g)
     p.scale.setScalar(1.75)
     p.position.y = 0.21
     return { g: grupo(p), tick: (h) => (p.rotation.z = Math.sin(h * 6) * 0.13) }
@@ -180,6 +218,7 @@ function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo
   if (tipo === "reloj") { // corre hacia ti
     const r = reloj()
     r.prisa = 2.6
+    r.g.add(fundir(...r.g.children.filter((x) => x instanceof THREE.Mesh))) // la manecilla y las patas se mueven aparte
     r.g.scale.setScalar(1.35)
     return { g: grupo(r.g), tick(h) { r.tick(h); r.g.position.y = 0.55 + Math.abs(Math.sin(h * 23)) * 0.06; r.g.rotation.z = Math.sin(h * 23) * 0.09 } }
   }
@@ -188,7 +227,7 @@ function crearEstorbo(tipo: Tipo): Omit<Vista, "mallas" | "de" | "vuela" | "tipo
     m.ojos(true)
     m.g.scale.setScalar(2.35)
     m.g.position.y = 1.4 - ALTO
-    const pendulo = grupo(m.g, cil(0.018, 0.018, 6, 4, mat({ color: 0xb08a34, propia: 0.3 }), 0, 5.3 - ALTO, 0))
+    const pendulo = fundir(m.g, cil(0.018, 0.018, 6, 4, mat({ color: 0xb08a34, propia: 0.3 }), 0, 5.3 - ALTO, 0))
     pendulo.position.y = ALTO
     const fase = Math.random() * 6
     return { g: grupo(pendulo), tick: (h) => (pendulo.rotation.z = Math.sin(h * 2.6 + fase) * 0.07) }
@@ -221,7 +260,7 @@ function crearMama() {
   const brazos = [brazo(-1), brazo(1)]
   const marco = grupo(...brazos.map((b) => b.g))
   // y cuando te alcanza, el bulto que se vio en la puerta del lago, pero encorvado contra el techo
-  const cuerpo = grupo(
+  const cuerpo = fundir(
     cil(0.34, 0.52, 1.7, 7, negro, 0, 0.85, 0), cil(0.2, 0.36, 0.5, 7, negro, 0, 1.9, 0.06), bola(0.27, negro, 0, 2.36, -0.16, 7),
     ...[-1, 1].map((s) => { const m = cil(0.17, 0.05, 1.5, 4, negro, 0.24 * s, 1.95, -0.1); m.rotation.z = 0.1 * s; return m }), // el pelo
   )
@@ -252,7 +291,7 @@ function crearElla(caras: Caras, n: number) {
   const g = grupo(eje)
   // cada cuerpo trae sus brazos y piernas a su manera: el movimiento se suma encima
   const base = [u.I, u.D].map((l) => ({ muslo: l.muslo.rotation.clone(), brazo: l.brazo.rotation.clone(), rodilla: l.espinilla.rotation.x, codo: l.antebrazo.rotation.x }))
-  const peluche = conejo()
+  const peluche = fundir(conejo())
   peluche.scale.setScalar(0.85)
   peluche.position.set(0, 0.82, -0.24)
   peluche.rotation.set(0.1, Math.PI, 0)
@@ -302,7 +341,8 @@ function crearChispas() {
       }
     },
     tick(dt: number, avanza: number) {
-      p.forEach((c, i) => {
+      im.visible = p.some((c) => c.vida > 0)
+      if (im.visible) p.forEach((c, i) => {
         c.vida -= dt
         c.vel.y -= 9 * dt
         c.pos.addScaledVector(c.vel, dt)
@@ -339,16 +379,17 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
     techo: mat({ map: z.techo(), propia: z.nombre === "el último respaldo" ? 0.8 : 0 }),
   }))
   const tramos = Array.from({ length: TRAMOS }, () => crearTramo(caras, mats))
+  for (const s of tramos) compartir(s.g, tramos[0].g)
   const portales = [crearPortal(), crearPortal()]
   const { cielo, luna, cerros } = afuera()
-  const fuera = grupo(cielo, luna, ...cerros)
+  const fuera = fundir(cielo, luna, ...cerros)
   const marcas = { record: crearMarca("#e8c860"), reto: crearMarca("#58e0d8") }
   const mama = crearMama()
   const chispas = crearChispas()
   const LUNAS = 110
   const monedas = new THREE.InstancedMesh(new THREE.CircleGeometry(0.17, 8), mat({ map: T.luna(), propia: 1, doble: true, afin: 0 }), LUNAS)
   monedas.frustumCulled = false
-  const pelucheSuelto = conejo()
+  const pelucheSuelto = fundir(conejo())
   pelucheSuelto.scale.setScalar(1.7)
   const sombra = malla(new THREE.CircleGeometry(0.34, 8), mat({ color: 0x000000, opac: 0.5, propia: 1 }), 0, 0.03, 0)
   sombra.rotation.x = -Math.PI / 2
@@ -361,25 +402,25 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
   const nieve = NIEVE()
   const puestos = new Map<number, Vista>()
   const libres: Vista[] = []
-  function sacar(e: Estorbo) {
+  const moldes: Partial<Record<Tipo, THREE.Object3D>> = {}
+  function sacar(e: Pick<Estorbo, "id" | "tipo">) {
     let v = puestos.get(e.id)
     if (v) return v
     const i = libres.findIndex((x) => x.tipo === e.tipo)
     if (i >= 0) v = libres.splice(i, 1)[0]
     else {
       const n = crearEstorbo(e.tipo)
-      const mallas: Vista["mallas"] = []
-      n.g.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return
-        mallas.push([o, o.material])
+      const suyas = mallasDe(n.g)
+      for (const o of suyas) {
         o.frustumCulled = false
         const { uPropia } = (o.material as Ps1).uniforms // con algo de luz propia: lo que estorba se ve desde lejos
         uPropia.value = Math.max(0.5, uPropia.value)
-      })
-      v = { ...n, tipo: e.tipo, mallas, de: 0, vuela: 0 }
-      objetos.add(v.g)
+      }
+      compartir(n.g, (moldes[e.tipo] ??= n.g))
+      v = { ...n, tipo: e.tipo, mallas: suyas.map((o) => [o, o.material]), de: 0, vuela: 0 }
     }
     v.vuela = 0
+    objetos.add(v.g)
     v.g.visible = true
     v.g.rotation.set(0, 0, 0)
     puestos.set(e.id, v)
@@ -387,7 +428,7 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
   }
   function guardar(id: number, v: Vista) {
     puestos.delete(id)
-    v.g.visible = false
+    v.g.removeFromParent()
     for (const [m, suyo] of v.mallas) m.material = suyo
     libres.push(v)
   }
@@ -446,6 +487,9 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
     al.evento(e, c)
   }
 
+  /** ¿Ya se la comió la niebla? El margen es por lo que la cámara mira hacia abajo. */
+  const nublado = (z: number) => modo !== "alcanza" && g.toma.pos.z - z > lejos * 1.05
+
   function mundo(hora: number) {
     // el pasillo se recicla: cada tramo que queda atrás vuelve a salir adelante
     const primero = Math.floor((dist - ATRAS) / LARGO)
@@ -454,7 +498,13 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       const s = tramos[((i % TRAMOS) + TRAMOS) % TRAMOS]
       if (s.i !== i) s.vestir(i)
       s.g.position.z = dist - i * LARGO - LARGO / 2
-      if (s.g.children[1].visible) for (const f of s.flores) f.cabeza.lookAt(ella.g.position.x, 1.2, 1.5)
+    }
+    fuera.visible = tramos.some((s) => s.prado.visible)
+    for (const s of tramos) { // lo que quedó detrás de la cámara o adentro de la niebla no se dibuja. El llano sí: tapa el cielo
+      const { z } = s.g.position
+      s.plantas.visible = !nublado(z + LARGO / 2)
+      s.g.visible = modo === "alcanza" || (z - LARGO / 2 < g.toma.pos.z && (s.plantas.visible || fuera.visible))
+      if (s.g.visible && s.prado.visible) for (const f of s.flores) f.cabeza.lookAt(ella.g.position.x, 1.2, 1.5)
     }
     // marcos: el de la zona en que va y el de la que sigue
     const r = dist % VUELTA
@@ -468,7 +518,6 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       p.g.visible = d > 0
       p.muros.visible = !!(ZONAS[zonaDe(d + 1)].afuera || ZONAS[zonaDe(d - LARGO)].afuera)
     })
-    fuera.visible = tramos.some((s) => s.g.children[1].visible)
     for (const m of Object.values(marcas)) {
       m.g.position.z = dist - m.d
       m.g.visible = modo === "corre" && m.d > 0 && Math.abs(m.d - dist) < VISTA
@@ -506,7 +555,7 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       // el reloj viene corriendo, pero siempre llega a su fila justo cuando tú
       v.g.position.set(e.carril * CARRIL, 0, -falta * (e.tipo === "reloj" && falta > 0 ? 1.6 : 1))
       v.tick(hora, c.x)
-      v.g.visible = falta > -2.2 // ya pasó: que no tape la cámara
+      v.g.visible = falta > -2.2 && !nublado(v.g.position.z) // ya pasó: que no tape la cámara
       if (e.roto) {
         if (!v.vuela) {
           v.de = c.dispersa > 0 ? 0 : Math.sign(e.carril * CARRIL - c.x) || (Math.random() < 0.5 ? -1 : 1)
@@ -714,8 +763,8 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
         chispas.tick(dt, modo === "corre" && c ? c.v * dt : 0)
         ella.u.tick(hora, dt)
       }
-      mundo(hora)
       tomas(hora, dt)
+      mundo(hora)
       if (modo !== "alcanza") brazos(hora)
       al.tick(dt, modo === "corre" ? c : null)
     },
@@ -728,6 +777,14 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
   ella.u.ojos(true)
   g.poner(escena)
   g.fx.luz = 1
+  // todo lo que puede llegar a salir se dibuja una vez mientras carga: así nada sube a la tarjeta de video a media corrida
+  tramos.forEach((s, k) => s.vestir(Math.ceil(ZONAS[k % ZONAS.length].desde / LARGO)))
+  TIPOS.forEach((tipo, k) => { for (let n = 0; n < 8; n++) sacar({ id: -1 - k * 8 - n, tipo }) })
+  marcas.record.poner("récord", 0) // la primera vez que se usa una letra también se tarda
+  ella.u.nevar([ella.u.g], false)
+  g.calentar()
+  vaciar()
+  for (const s of tramos) s.i = NaN
 
   return {
     /** conVuelta: la cámara sale de su cara y le da la vuelta. Sin ella, corte seco. */
@@ -796,7 +853,8 @@ export function crearPasillo(g: Motor, caras: Caras, cuerpo: number, al: Avisos)
       raiz.add(ella.g)
       if (modo === "sentada") { ella.sentar(); ella.u.g.rotation.y = 0.35 } else ella.u.g.rotation.y = 0.12
       dispersa = false
-      if (cerrado) ella.u.nevar([ella.u.g], true)
+      ella.u.nevar([ella.u.g], cerrado)
+      g.calentar()
       g.fx.nieve = 0.6
       void g.hacia("nieve", 0, 0.18)
     },

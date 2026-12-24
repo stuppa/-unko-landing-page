@@ -4,14 +4,12 @@ import type { Audio } from "../juego/audio"
 
 // La menor pentatónica, el tono de sinforma: juntar lunas seguidas va subiendo la escala
 const LUNAS = [880, 1046.5, 1174.7, 1318.5, 1568, 1760, 2093, 2349.3, 2637, 3136, 3520]
+// Lo que se baja primero, para que haya canción pronto aunque la señal sea mala: 83 s a 192 kbps. Tiene que alcanzar a pasar de "desde"
+const PRINCIPIO = "bytes=0-1999999"
 
 export type Sonidos = ReturnType<typeof crearSonidos>
 export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: string; desde: number; volumen: number }) {
   const { ctx, salida, nota, ruido } = audio
-  const el = document.createElement("audio")
-  el.preload = "auto"
-  el.src = src
-  el.preservesPitch = false // al frenarse baja de tono, como una cinta
   const ahogo = ctx.createBiquadFilter()
   const humo = ctx.createBiquadFilter()
   const vol = ctx.createGain()
@@ -20,12 +18,59 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
   humo.type = "highpass"
   humo.frequency.value = 10
   vol.gain.value = volumen
-  ctx.createMediaElementSource(el).connect(ahogo).connect(humo).connect(vol).connect(salida)
+  ahogo.connect(humo).connect(vol).connect(salida)
 
   let ritmo = 1
   let quiere = 1
   let latido = 0
-  const tocar = () => void el.play().catch(() => {}) // sin permiso o sin archivo: se corre en silencio
+
+  // La canción se toca desde la memoria y no con un <audio>: Safari lo deja mudo cada vez que se le cambia la velocidad,
+  // y frenarla como cinta es cambiársela en cada cuadro. ponytail: entera pesa ~100 MB ya leída; a pedazos si un teléfono no la aguanta
+  let cinta: AudioBuffer | null = null
+  let suena: AudioBufferSourceNode | null = null
+  let girando = false // aunque todavía no haya llegado la canción
+  let quieto = true // nadie está corriendo
+  let aqui = 0 // el segundo por el que va
+  let contado = 0
+  function contar() {
+    if (suena) aqui += (ctx.currentTime - contado) * ritmo
+    contado = ctx.currentTime
+    if (cinta && aqui > cinta.duration) aqui += desde - cinta.duration // se acabó: vuelve a donde cae
+  }
+  function parar() {
+    contar()
+    suena?.stop()
+    suena = null
+    girando = false
+  }
+  function tocar() {
+    parar()
+    girando = true
+    if (!cinta) return
+    suena = ctx.createBufferSource()
+    suena.buffer = cinta
+    suena.loop = true
+    suena.loopStart = desde
+    suena.loopEnd = cinta.duration
+    suena.playbackRate.value = ritmo
+    suena.connect(ahogo)
+    suena.start(0, aqui)
+  }
+  const cerrada = new AbortController()
+  async function leer(range?: string) {
+    const r = await fetch(src, { signal: cerrada.signal, headers: range ? { range } : {} })
+    const baja = await r.blob()
+    // Leer la canción entera traba el juego un instante: espera a que nadie corra, o a que el principio ya se vaya a acabar
+    while (!quieto && cinta && aqui < cinta.duration - 8) await new Promise((sigue) => setTimeout(sigue, 200))
+    cerrada.signal.throwIfAborted()
+    const nueva = await ctx.decodeAudioData(await baja.arrayBuffer())
+    contar()
+    cinta = nueva
+    if (girando) tocar() // sigue en el mismo punto, sin que se note el cambio
+    if (r.status === 206) await leer()
+  }
+  leer(PRINCIPIO).catch(() => {}) // sin archivo o sin señal: se corre en silencio
+
   const filtrar = (grave: number, agudo: number) => {
     ahogo.frequency.setTargetAtTime(grave, ctx.currentTime, 0.12)
     humo.frequency.setTargetAtTime(agudo, ctx.currentTime, 0.12)
@@ -36,23 +81,25 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
   return {
     /** El principio callado de la canción. */
     menu() {
-      quiere = ritmo = el.playbackRate = 1
+      parar()
+      quiere = ritmo = 1
       filtrar(20000, 10)
-      if (el.currentTime > desde - 1.5) el.currentTime = 0
+      if (aqui > desde - 1.5) aqui = 0
       tocar()
     },
     /** La primera vez entra justo antes de que caiga; después sigue donde se quedó la cinta. */
     correr() {
       audio.ambiente(0)
       filtrar(20000, 10)
+      parar()
       quiere = 1
-      if (el.currentTime < desde - 1.2) el.currentTime = desde - 1.2
+      if (aqui < desde - 1.2) aqui = desde - 1.2
       if (ritmo < 0.5) ritmo = 0.5
       tocar()
       ruido(0.35, 0.2, 3000)
     },
     pausa(si: boolean) {
-      if (si) el.pause()
+      if (si) parar()
       else tocar()
     },
     paso: (izq: boolean) => ruido(0.045, 0.1, izq ? 320 : 380, "lowpass"),
@@ -96,14 +143,15 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
     },
     marca: () => audio.jingle(),
     tick(dt: number, c: Corrida | null) {
+      contar()
+      quieto = !c || c.fin || !girando
       const antes = ritmo
       ritmo += (quiere - ritmo) * Math.min(1, dt * (quiere ? 4 : 5))
       if (Math.abs(quiere - ritmo) < 0.01) ritmo = quiere
       if (ritmo !== antes) {
-        if (ritmo < 0.1 && !quiere) { el.pause(); audio.ambiente(0.9, 0.6) }
-        else el.playbackRate = Math.max(0.1, ritmo)
+        if (ritmo < 0.1 && !quiere) { parar(); audio.ambiente(0.9, 0.6) }
+        else if (suena) suena.playbackRate.value = ritmo // al frenarse baja de tono, como una cinta
       }
-      if (el.ended) { el.currentTime = desde; tocar() }
       if (!c || c.fin) return
       if (c.cerca > 0) {
         latido -= dt
@@ -112,13 +160,13 @@ export function crearSonidos(audio: Audio, { src, desde, volumen }: { src: strin
           nota(58, 0.14, 0.55)
           nota(50, 0.16, 0.4, "sine", 0.13)
         }
-        if (c.cerca < 0.6) filtrar(20000, 10)
+        if (c.cerca < 0.6 && c.cerca + dt >= 0.6) filtrar(20000, 10)
       }
     },
     cerrar() {
-      el.pause()
-      el.removeAttribute("src")
-      el.load()
+      cerrada.abort()
+      parar()
+      quieto = true
     },
   }
 }
