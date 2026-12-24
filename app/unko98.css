@@ -372,7 +372,7 @@ button.plano:not(:disabled) {
 }
 
 /* ── Celular ─────────────────────────────────────── */
-@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) { /* igual que MOVIL en escritorio.tsx */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) { /* igual que MOVIL en piezas.tsx */
   .u98 { --barra: 46px; font-size: 14px; }
   .u98 :is(button, label, input, table, .window, .title-bar) { font-size: 14px; }
   .u98 input { font-size: 16px; } /* menos de 16 hace zoom en iOS */

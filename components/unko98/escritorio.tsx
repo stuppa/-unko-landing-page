@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  APAGADO, AVISOS, FONDO_QUIETO, GLOBO, ICONOS, LANZAMIENTO, SUSURROS, VENTANAS, VIDEO_FONDO, type AppId, type Aviso,
+  APAGADO, AVISOS, GLOBO, ICONOS, LANZAMIENTO, SUSURROS, VENTANAS, type AppId, type Aviso,
 } from "@/lib/unko-data"
 import { leerReto } from "@/lib/nocorras"
 import { despertar, sonar, sonido } from "@/lib/sonido"
 import { Palm } from "./palm"
+import { Fondo, Reloj, esMovil, useMovil } from "./piezas"
 import { PROGRAMAS } from "./programas"
 import { SistemaContext, type Datos, type Sistema } from "./sistema"
 import { Ventana } from "./ventana"
@@ -26,17 +27,6 @@ type Abierta = {
 }
 
 const BARRA = 30
-// celular parado o acostado: en horizontal mide más de 700 de ancho pero no le caben las ventanas
-const MOVIL = "(max-width: 700px), (pointer: coarse) and (max-height: 500px)"
-const esMovil = () => matchMedia(MOVIL).matches
-
-// React no escribe el atributo muted en el HTML y sin él iOS no arranca el video
-function arrancarFondo(v: HTMLVideoElement | null) {
-  if (!v) return
-  v.muted = true
-  v.play().catch(() => {}) // si falla queda el degradado de respaldo
-}
-
 const azar = (n: number) => Math.floor(Math.random() * n)
 
 /** Las ventanas de la pantalla inicial, acomodadas según el tamaño del navegador. En celular solo la bienvenida. */
@@ -64,20 +54,6 @@ function inicio(movil: boolean): Abierta[] {
     ...(LANZAMIENTO.visible ? [poner("lanzamiento", x0 + ancho + 200, 136, 4)] : []),
     bienvenida,
   ]
-}
-
-function Reloj() {
-  const [ahora, setAhora] = useState<number | null>(null)
-  useEffect(() => {
-    setAhora(Date.now())
-    const id = setInterval(() => setAhora(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  return (
-    <span className="reloj">
-      {ahora === null ? "--:--" : new Date(ahora).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", hour12: true })}
-    </span>
-  )
 }
 
 type Falla = { app: AppId; susurro: string }
@@ -117,15 +93,7 @@ export function Escritorio() {
   const avisos = useRef(0)
   const menuRef = useRef<HTMLDivElement>(null)
   const falla = useFallas()
-  // en pantallas angostas UNKO 98 se vuelve una Palm (palm.tsx)
-  const [movil, setMovil] = useState(false)
-  useEffect(() => {
-    const mq = matchMedia(MOVIL)
-    const ver = () => setMovil(mq.matches)
-    ver()
-    mq.addEventListener("change", ver)
-    return () => mq.removeEventListener("change", ver)
-  }, [])
+  const movil = useMovil() // la Palm: palm.tsx
   const alternarMudo = () => {
     sonido.mudo = !mudo
     setMudo(!mudo)
@@ -216,17 +184,7 @@ export function Escritorio() {
         onKeyDownCapture={despertar}
       >
         <h1 className="oculto">UNKO.WORLD</h1>
-        <video
-          className="fondo"
-          src={VIDEO_FONDO}
-          poster={FONDO_QUIETO}
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
-          ref={arrancarFondo}
-        />
+        <Fondo />
 
         {movil ? (
           <Palm ventanas={ventanas} falla={falla} alternarMudo={alternarMudo} apagar={() => setApagado(true)} />
